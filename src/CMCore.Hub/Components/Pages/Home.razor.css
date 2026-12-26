@@ -1,0 +1,73 @@
+.dashboard {
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: 24px;
+    background: #0c1117;
+    color: #e6edf3;
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+h1 {
+    color: #03d0d0;
+    font-size: 30px;
+    margin: 0;
+}
+
+header p {
+    color: #82929f;
+    margin: 5px 0 0;
+}
+
+.online {
+    color: #42d392;
+    background: #163329;
+    padding: 8px 14px;
+    border-radius: 8px;
+}
+
+.metrics {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+article {
+    padding: 22px;
+    background: #17212b;
+    border: 1px solid #263642;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+}
+
+article span {
+    font-size: 16px;
+    color: #91a4b3;
+}
+
+article strong {
+    font-size: clamp(24px, 4vw, 36px);
+    color: #03d0d0;
+    font-weight: 600;
+}
+
+footer {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid #263642;
+    padding-top: 12px;
+    color: #91a4b3;
+    font-size: 13px;
+}

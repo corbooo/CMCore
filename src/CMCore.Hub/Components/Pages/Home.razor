@@ -1,7 +1,100 @@
-﻿@page "/"
+@page "/"
+@inject HostStatusService HostService
+@implements IAsyncDisposable
 
-<PageTitle>Home</PageTitle>
+<PageTitle>CMCore Hub</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="dashboard">
+    <header>
+        <div>
+            <h1>CMCore Hub</h1>
+            <p>System overview</p>
+        </div>
 
-Welcome to your new app.
+        <span class="online">● Online</span>
+    </header>
+
+    <div class="metrics">
+        <article>
+            <span>CPU Temperature</span>
+            <strong>@Format(status.Temperature, "°C")</strong>
+        </article>
+
+        <article>
+            <span>Available Memory</span>
+            <strong>@Format(status.AvailableMemory, " GiB")</strong>
+        </article>
+
+        <article>
+            <span>Free Storage</span>
+            <strong>@Format(status.FreeStorage, " GiB")</strong>
+        </article>
+
+        <article>
+            <span>System Uptime</span>
+            <strong>
+                @($"{(int)status.Uptime.TotalHours}h {status.Uptime.Minutes}m")
+            </strong>
+        </article>
+    </div>
+
+    <footer>
+        <span>@status.Hostname.ToUpperInvariant()</span>
+        <span>@status.Architecture</span>
+    </footer>
+</div>
+
+@code {
+    private HostStatus status = default!;
+    private readonly CancellationTokenSource cancellation = new();
+    private Task? refreshTask;
+
+    protected override void OnInitialized()
+    {
+        status = HostService.GetStatus();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+            refreshTask = RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        using var timer = new PeriodicTimer(
+            TimeSpan.FromSeconds(3));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellation.Token))
+            {
+                await InvokeAsync(() =>
+                {
+                    status = HostService.GetStatus();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private static string Format(double? value, string unit)
+    {
+        return value.HasValue
+            ? $"{value.Value:F1}{unit}"
+            : "N/A";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        cancellation.Cancel();
+
+        if (refreshTask is not null)
+            await refreshTask;
+
+        cancellation.Dispose();
+    }
+}
