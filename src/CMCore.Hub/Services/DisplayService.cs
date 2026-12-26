@@ -1,0 +1,122 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+
+namespace CMCore.Hub.Services;
+
+public sealed class DisplayService(ILogger<DisplayService> logger)
+{
+    private readonly string? backlight = FindBacklight();
+    private readonly SemaphoreSlim gate = new(1, 1);
+
+    private int? previousBrightness;
+
+    public bool IsSupported => backlight is not null && File.Exists("/usr/bin/brightnessctl");
+
+    public bool IsSleeping => GetBrightness() == 0;
+
+    public Task<bool> SleepAsync() => ChangeAsync(sleep: true);
+
+    public Task<bool> WakeAsync() => ChangeAsync(sleep: false);
+
+    private async Task<bool> ChangeAsync(bool sleep)
+    {
+        if (!IsSupported)  return false;
+
+        await gate.WaitAsync();
+
+        try
+        {
+            var current = GetBrightness();
+
+            if (current is null) return false;
+
+            if (sleep)
+            {
+                if (current == 0) return true;
+
+                previousBrightness = current;
+
+                return await SetBrightnessAsync("0") && IsSleeping;
+            }
+
+            if (current > 0) return true;
+
+            var value = previousBrightness?.ToString(CultureInfo.InvariantCulture) ?? "75%";
+
+            return await SetBrightnessAsync(value) && GetBrightness() is > 0;
+        }
+        finally { gate.Release(); }
+    }
+
+    private int? GetBrightness()
+    {
+        if (backlight is null) return null;
+
+        try
+        {
+            return int.TryParse(File.ReadAllText(Path.Combine(backlight, "brightness")), out var value) ? value : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Unable to read display brightness.");
+            return null;
+        }
+    }
+
+    private async Task<bool> SetBrightnessAsync(string value)
+    {
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = "/usr/bin/brightnessctl",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                ArgumentList =
+                {
+                    "--quiet",
+                    "--device",
+                    Path.GetFileName(backlight!),
+                    "set",
+                    value
+                }
+            }
+        };
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+
+        try
+        {
+            if (!process.Start()) return false;
+
+            await process.WaitForExitAsync(timeout.Token);
+
+            return process.ExitCode == 0;
+        }
+        catch (OperationCanceledException)
+        {
+            try { if (!process.HasExited) process.Kill(); }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException) { logger.LogWarning(ex, "Display command cleanup failed."); }
+
+            logger.LogWarning("Display command timed out.");
+            return false;
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            logger.LogError(ex, "Display command failed.");
+            return false;
+        }
+    }
+
+    private static string? FindBacklight()
+    {
+        const string path = "/sys/class/backlight";
+
+        if (!OperatingSystem.IsLinux() || !Directory.Exists(path)) return null;
+
+        var devices = Directory.GetDirectories(path);
+
+        return devices.Length == 1 ? devices[0] : null;
+    }
+}

@@ -1,4 +1,48 @@
+:root {
+    --background: #101416;
+    --surface: #1a1f23;
+    --button: #2a3035;
+    --border: #30383e;
+    --accent: #03d0d0;
+    --text: #e8edf0;
+    --muted: #98a3ad;
+    --feedback: #151a1e;
+
+    --card-radius: 14px;
+    --button-radius: 8px;
+}
+
 html, body {
     margin: 0;
-    background: #0c1117;
+    background: var(--background);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.core-button {
+    min-height: 48px;
+    padding: 10px 16px;
+    background: var(--button);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--button-radius);
+    font: inherit;
+    cursor: pointer;
+}
+
+.core-button:hover {
+    border-color: #536067;
+}
+
+.core-button:active {
+    opacity: 0.75;
+}
+
+.core-button:focus-visible {
+    outline: 2px solid var(--accent);
+}
+
+.core-button:disabled {
+    opacity: 0.4;
+    cursor: default;
 }

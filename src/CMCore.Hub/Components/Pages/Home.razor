@@ -1,5 +1,6 @@
 @page "/"
 @inject HostStatusService HostService
+@inject DisplayService Display
 @implements IAsyncDisposable
 
 <PageTitle>CMCore Hub</PageTitle>
@@ -11,8 +12,24 @@
             <p>System overview</p>
         </div>
 
-        <span class="online">● Online</span>
+
+        <div class="header-actions">
+            <span class="online">● Online</span>
+
+            <button class="core-button"
+                    disabled="@(!Display.IsSupported || displayBusy)"
+                    @onclick="SleepDisplayAsync">
+                Sleep Display
+            </button>
+        </div>
     </header>
+
+    @if (displayError is not null)
+    {
+        <div class="feedback" role="alert">
+            @displayError
+        </div>
+    }
 
     <div class="metrics">
         <article>
@@ -44,18 +61,81 @@
     </footer>
 </div>
 
+@if (displayAsleep)
+{
+    <button class="sleep-overlay"
+            aria-label="Wake display"
+            disabled="@displayBusy"
+            @onclick="WakeDisplayAsync">
+    </button>
+}
+
 @code {
     private HostStatus status = default!;
     private readonly CancellationTokenSource cancellation = new();
     private Task? refreshTask;
 
-    protected override void OnInitialized() { status = HostService.GetStatus(); }
+    private bool displayBusy;
+    private string? displayError;
+    private bool displayAsleep;
+    private bool sleepPending;
 
-    protected override void OnAfterRender(bool firstRender)
+    private void SleepDisplayAsync()
     {
-        if (firstRender)
-            refreshTask = RefreshAsync();
+        if (displayBusy || !Display.IsSupported) return;
+
+        displayBusy = true;
+        displayError = null;
+        displayAsleep = true;
+        sleepPending = true;
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!sleepPending) return;
+
+        sleepPending = false;
+
+        try
+        {
+            if (!await Display.SleepAsync())
+            {
+                displayAsleep = Display.IsSleeping;
+                displayError = "Unable to put the display to sleep.";
+            }
+        }
+        finally
+        {
+            displayBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task WakeDisplayAsync()
+    {
+        if (displayBusy) return;
+
+        displayBusy = true;
+
+        try
+        {
+            if (await Display.WakeAsync())
+            {
+                displayAsleep = false;
+                displayError = null;
+            }
+            else { displayError = "Unable to restore display brightness."; }
+        }
+        finally { displayBusy = false; }
+    }
+
+    protected override void OnInitialized()
+    {
+        status = HostService.GetStatus();
+        displayAsleep = Display.IsSleeping;
+    }
+
+    protected override void OnAfterRender(bool firstRender) { if (firstRender) refreshTask = RefreshAsync(); }
 
     private async Task RefreshAsync()
     {

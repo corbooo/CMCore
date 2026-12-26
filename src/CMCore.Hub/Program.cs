@@ -7,8 +7,13 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddSingleton<HostStatusService>();
+builder.Services.AddSingleton<DisplayService>();
 
 var app = builder.Build();
+
+var display = app.Services.GetRequiredService<DisplayService>();
+
+if (display.IsSleeping && !await display.WakeAsync()) app.Logger.LogWarning("Could not restore display brightness.");
 
 app.UseAntiforgery();
 

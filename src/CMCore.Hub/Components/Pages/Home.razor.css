@@ -1,13 +1,23 @@
 .dashboard {
     min-height: 100dvh;
     box-sizing: border-box;
-    padding: 24px;
-    background: #0c1117;
-    color: #e6edf3;
-    font-family: system-ui, sans-serif;
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
+}
+
+.sleep-overlay {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    border: none;
+    padding: 0;
+    z-index: 1000;
+    cursor: pointer;
+    touch-action: manipulation;
 }
 
 header {
@@ -16,36 +26,43 @@ header {
     align-items: center;
 }
 
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 h1 {
-    color: #03d0d0;
+    color: var(--accent);
     font-size: 30px;
     margin: 0;
 }
 
 header p {
-    color: #82929f;
+    color: var(--muted);
     margin: 5px 0 0;
 }
 
 .online {
     color: #42d392;
-    background: #163329;
+    background: var(--feedback);
+    border: 1px solid var(--border);
     padding: 8px 14px;
-    border-radius: 8px;
+    border-radius: var(--button-radius);
 }
 
 .metrics {
     flex: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
 }
 
 article {
-    padding: 22px;
-    background: #17212b;
-    border: 1px solid #263642;
-    border-radius: 14px;
+    padding: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -54,20 +71,27 @@ article {
 
 article span {
     font-size: 16px;
-    color: #91a4b3;
+    color: var(--muted);
 }
 
 article strong {
     font-size: clamp(24px, 4vw, 36px);
-    color: #03d0d0;
+    color: var(--accent);
     font-weight: 600;
+}
+
+.feedback {
+    background: var(--feedback);
+    color: #ff9090;
+    padding: 10px;
+    border-radius: var(--button-radius);
 }
 
 footer {
     display: flex;
     justify-content: space-between;
-    border-top: 1px solid #263642;
+    border-top: 1px solid var(--border);
     padding-top: 12px;
-    color: #91a4b3;
+    color: var(--muted);
     font-size: 13px;
 }
