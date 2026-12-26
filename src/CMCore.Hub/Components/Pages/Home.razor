@@ -49,10 +49,7 @@
     private readonly CancellationTokenSource cancellation = new();
     private Task? refreshTask;
 
-    protected override void OnInitialized()
-    {
-        status = HostService.GetStatus();
-    }
+    protected override void OnInitialized() { status = HostService.GetStatus(); }
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -62,8 +59,7 @@
 
     private async Task RefreshAsync()
     {
-        using var timer = new PeriodicTimer(
-            TimeSpan.FromSeconds(3));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
 
         try
         {
@@ -76,24 +72,16 @@
                 });
             }
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) {}
     }
 
-    private static string Format(double? value, string unit)
-    {
-        return value.HasValue
-            ? $"{value.Value:F1}{unit}"
-            : "N/A";
-    }
+    private static string Format(double? value, string unit) { return value.HasValue ? $"{value.Value:F1}{unit}" : "N/A"; }
 
     public async ValueTask DisposeAsync()
     {
         cancellation.Cancel();
 
-        if (refreshTask is not null)
-            await refreshTask;
+        if (refreshTask is not null) await refreshTask;
 
         cancellation.Dispose();
     }
