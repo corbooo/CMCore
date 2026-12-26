@@ -6,58 +6,149 @@
 <PageTitle>CMCore Hub</PageTitle>
 
 <div class="dashboard">
-    <header>
-        <div>
-            <h1>CMCore Hub</h1>
-            <p>System overview</p>
+    <header class="hub-header">
+        <div class="brand">
+            <h1>CMCore <span>Hub</span></h1>
+            <span class="host-name">@status.Hostname</span>
         </div>
-
-
         <div class="header-actions">
-            <span class="online">● Online</span>
-
-            <button class="core-button"
+            <span class="online"><span class="status-dot"></span> Hub online</span>
+            <button class="core-button sleep-button"
                     disabled="@(!Display.IsSupported || displayBusy)"
                     @onclick="SleepDisplayAsync">
-                Sleep Display
+                Sleep display
             </button>
         </div>
     </header>
 
+    <nav class="navigation" aria-label="Main navigation">
+        @foreach (var item in Navigation)
+        {
+            <a href="@item.Url"
+               class="@(CurrentView == item.Id ? "active" : null)"
+               aria-current="@(CurrentView == item.Id ? "page" : null)">
+                @item.Label
+            </a>
+        }
+    </nav>
+
     @if (displayError is not null)
     {
-        <div class="feedback" role="alert">
-            @displayError
-        </div>
+        <div class="feedback" role="alert">@displayError</div>
     }
 
-    <div class="metrics">
-        <article>
-            <span>CPU Temperature</span>
-            <strong>@Format(status.Temperature, "°C")</strong>
-        </article>
+    <main class="workspace">
+        @switch (CurrentView)
+        {
+            case "system":
+                <section class="panel system-panel">
+                    <div class="section-heading">
+                        <h2>Raspberry Pi</h2>
+                        <span class="subtle">Live · 3-second refresh</span>
+                    </div>
+                    <div class="metrics">
+                        <article class="metric">
+                            <span>CPU temperature</span>
+                            <strong>@Format(status.Temperature, "°C")</strong>
+                        </article>
+                        <article class="metric">
+                            <span>Available memory</span>
+                            <strong>@Format(status.AvailableMemory, " GiB")</strong>
+                        </article>
+                        <article class="metric">
+                            <span>Free storage</span>
+                            <strong>@Format(status.FreeStorage, " GiB")</strong>
+                        </article>
+                        <article class="metric">
+                            <span>System uptime</span>
+                            <strong>@Uptime</strong>
+                        </article>
+                    </div>
+                </section>
+                break;
 
-        <article>
-            <span>Available Memory</span>
-            <strong>@Format(status.AvailableMemory, " GiB")</strong>
-        </article>
+            case "settings":
+                <section class="panel settings-panel">
+                    <h2>Display</h2>
+                    <div class="setting-row">
+                        <div>
+                            <h3>Manual sleep</h3>
+                            <p>@(Display.IsSupported ? "Tap anywhere on the dark screen to wake." : "Backlight control is unavailable on this host.")</p>
+                        </div>
+                        <button class="core-button"
+                                disabled="@(!Display.IsSupported || displayBusy)"
+                                @onclick="SleepDisplayAsync">Sleep display</button>
+                    </div>
+                    <div class="setting-row">
+                        <div>
+                            <h3>Automatic sleep</h3>
+                            <p>Inactivity timeout is managed by Raspberry Pi OS.</p>
+                        </div>
+                        <span class="subtle">System managed</span>
+                    </div>
+                </section>
+                break;
 
-        <article>
-            <span>Free Storage</span>
-            <strong>@Format(status.FreeStorage, " GiB")</strong>
-        </article>
+            default:
+                <div class="@(CurrentView == "overview" ? "overview-grid" : "devices-only")">
+                    <section class="panel device-panel">
+                        <div class="section-heading">
+                            <h2>Devices</h2>
+                            @if (CurrentView == "overview")
+                            {
+                                <a class="section-link" href="/?view=devices">View all <span aria-hidden="true">›</span></a>
+                            }
+                        </div>
+                        <div class="device-grid">
+                            @foreach (var device in Devices)
+                            {
+                                <article class="device-card @device.Color">
+                                    <div class="device-title">
+                                        <h3>@device.Name</h3>
+                                        <span class="device-dot @(device.IsHub ? "connected" : "")"></span>
+                                    </div>
+                                    <p>@device.Detail</p>
+                                    @if (device.IsHub)
+                                    {
+                                        <a class="detail-link" href="/?view=system">System monitor <span aria-hidden="true">›</span></a>
+                                    }
+                                    else
+                                    {
+                                        <span class="device-state">Integration pending</span>
+                                    }
+                                </article>
+                            }
+                        </div>
+                    </section>
 
-        <article>
-            <span>System Uptime</span>
-            <strong>
-                @($"{(int)status.Uptime.TotalHours}h {status.Uptime.Minutes}m")
-            </strong>
-        </article>
-    </div>
+                    @if (CurrentView == "overview")
+                    {
+                        <section class="panel modes-panel">
+                            <div class="section-heading">
+                                <h2>Station modes</h2>
+                                <span class="subtle">Not configured</span>
+                            </div>
+                            <div class="mode-grid">
+                                @foreach (var mode in Modes)
+                                {
+                                    <div class="mode-card @mode.Color">
+                                        <span class="mode-mark" aria-hidden="true"></span>
+                                        <h3>@mode.Name</h3>
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+                </div>
+                break;
+        }
+    </main>
 
-    <footer>
-        <span>@status.Hostname.ToUpperInvariant()</span>
-        <span>@status.Architecture</span>
+    <footer class="status-bar">
+        <div class="footer-metric"><span>CPU</span><strong>@Format(status.Temperature, "°C")</strong></div>
+        <div class="footer-metric"><span>Memory free</span><strong>@Format(status.AvailableMemory, " GiB")</strong></div>
+        <div class="footer-metric"><span>Uptime</span><strong>@Uptime</strong></div>
+        <span class="architecture">@status.Architecture</span>
     </footer>
 </div>
 
@@ -71,6 +162,40 @@
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "view")]
+    public string? View { get; set; }
+
+    private string CurrentView => View switch
+    {
+        "devices" => "devices",
+        "system" => "system",
+        "settings" => "settings",
+        _ => "overview"
+    };
+
+    private static readonly (string Id, string Label, string Url)[] Navigation =
+    [
+        ("overview", "Overview", "/"),
+        ("devices", "Devices", "/?view=devices"),
+        ("system", "System", "/?view=system"),
+        ("settings", "Settings", "/?view=settings")
+    ];
+
+    private static readonly (string Name, string Detail, string Color, bool IsHub)[] Devices =
+    [
+        ("Windows PC", "Desktop workstation", "windows", false),
+        ("OpenBench", "Linux workstation", "linux", false),
+        ("Samsung TV", "Media display", "tv", false),
+        ("Raspberry Pi", "CMCore Hub", "pi", true)
+    ];
+
+    private static readonly (string Name, string Color)[] Modes =
+    [
+        ("Coding", "pi"), ("Gaming", "tv"), ("Chilling", "linux"), ("Night", "windows")
+    ];
+
+    private string Uptime => $"{(int)status.Uptime.TotalHours}h {status.Uptime.Minutes}m";
+
     private HostStatus status = default!;
     private readonly CancellationTokenSource cancellation = new();
     private Task? refreshTask;
