@@ -21,21 +21,17 @@
         </div>
     </header>
 
-    <nav class="navigation" aria-label="Main navigation">
+    <nav class="navigation">
         @foreach (var item in Navigation)
         {
             <a href="@item.Url"
-               class="@(CurrentView == item.Id ? "active" : null)"
-               aria-current="@(CurrentView == item.Id ? "page" : null)">
+               class="@(CurrentView == item.Id ? "active" : null)">
                 @item.Label
             </a>
         }
     </nav>
 
-    @if (displayError is not null)
-    {
-        <div class="feedback" role="alert">@displayError</div>
-    }
+    @if (displayError is not null) { <div class="feedback" role="alert">@displayError</div> }
 
     <main class="workspace">
         @switch (CurrentView)
@@ -70,6 +66,32 @@
             case "settings":
                 <section class="panel settings-panel">
                     <h2>Display</h2>
+                    <div class="settings-row">
+                        <div>
+                            <h3>Brightness</h3>
+                            <p>Adjust the touchscreen backlight.</p>
+                        </div>
+
+                        @if (Display.IsSupported && Display.BrightnessPercent is int percent)
+                        {
+                            <div class="brightness-control">
+                                <input type="range"
+                                    min="5"
+                                    max="100"
+                                    step="1"
+                                    value="@percent"
+                                    aria-label="Display brightness"
+                                    disabled="@(displayBusy || displayAsleep)"
+                                    @onchange="ChangeBrightnessAsync" />
+                                
+                                <strong>@(percent)%</strong>
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="subtle">Unavailable</span>
+                        }
+                    </div>
                     <div class="setting-row">
                         <div>
                             <h3>Manual sleep</h3>
@@ -94,10 +116,7 @@
                     <section class="panel device-panel">
                         <div class="section-heading">
                             <h2>Devices</h2>
-                            @if (CurrentView == "overview")
-                            {
-                                <a class="section-link" href="/?view=devices">View all <span aria-hidden="true">›</span></a>
-                            }
+                            @if (CurrentView == "overview") { <a class="section-link" href="/?view=devices">View all <span>›</span></a> }
                         </div>
                         <div class="device-grid">
                             @foreach (var device in Devices)
@@ -108,14 +127,8 @@
                                         <span class="device-dot @(device.IsHub ? "connected" : "")"></span>
                                     </div>
                                     <p>@device.Detail</p>
-                                    @if (device.IsHub)
-                                    {
-                                        <a class="detail-link" href="/?view=system">System monitor <span aria-hidden="true">›</span></a>
-                                    }
-                                    else
-                                    {
-                                        <span class="device-state">Integration pending</span>
-                                    }
+                                    @if (device.IsHub) { <a class="detail-link" href="/?view=system">System monitor <span>›</span></a> }
+                                    else { <span class="device-state">Integration pending</span> }
                                 </article>
                             }
                         </div>
@@ -132,7 +145,7 @@
                                 @foreach (var mode in Modes)
                                 {
                                     <div class="mode-card @mode.Color">
-                                        <span class="mode-mark" aria-hidden="true"></span>
+                                        <span class="mode-mark"></span>
                                         <h3>@mode.Name</h3>
                                     </div>
                                 }
@@ -155,7 +168,6 @@
 @if (displayAsleep)
 {
     <button class="sleep-overlay"
-            aria-label="Wake display"
             disabled="@displayBusy"
             @onclick="WakeDisplayAsync">
     </button>
@@ -289,5 +301,16 @@
         if (refreshTask is not null) await refreshTask;
 
         cancellation.Dispose();
+    }
+
+    private async Task ChangeBrightnessAsync(ChangeEventArgs args)
+    {
+        if (displayBusy || !int.TryParse(args.Value?.ToString(), out var percent)) return;
+
+        displayBusy = true;
+        displayError = null;
+
+        try { if (!await Display.SetBrightnessPercentAsync(percent)) displayError = "Unable to adjust display brightness."; }
+        finally { displayBusy = false; }
     }
 }

@@ -49,6 +49,27 @@ h3 { font-size: 18px; font-weight: 600; }
 
 .status-dot, .device-dot.connected { background: #42d392; }
 
+.brightness-control {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(260px, 100%);
+}
+
+.brightness-control input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.brightness-control strong {
+    min-width: 48px;
+    text-align: right;
+    color: var(--accent);
+}
+
 .navigation {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

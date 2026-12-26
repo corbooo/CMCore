@@ -8,14 +8,14 @@ public sealed class HostStatusService
     public HostStatus GetStatus()
     {
         var root = Path.GetPathRoot(AppContext.BaseDirectory);
-        var drive = new DriveInfo(root);
+        var drive = root is null ? null : new DriveInfo(root);
 
         return new HostStatus(
             Environment.MachineName,
             RuntimeInformation.ProcessArchitecture.ToString(),
             GetTemperature(),
             GetAvailableMemory(),
-            drive.AvailableFreeSpace / 1073741824d,
+            drive?.AvailableFreeSpace / 1073741824d,
             TimeSpan.FromMilliseconds(Environment.TickCount64)
         );
     }

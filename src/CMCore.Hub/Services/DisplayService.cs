@@ -15,6 +15,34 @@ public sealed class DisplayService(ILogger<DisplayService> logger)
 
     public bool IsSleeping => GetBrightness() == 0;
 
+    public int? BrightnessPercent
+    {
+        get
+        {
+            var current = GetBrightness();
+            var maximum = GetBrightness("max_brightness");
+
+            if (current is null || maximum is null or <= 0) return null;
+
+            return (int)Math.Round(current.Value * 100.0 / maximum.Value);
+        }
+    }
+
+    public async Task<bool> SetBrightnessPercentAsync(int percent)
+    {
+        if (!IsSupported || percent is < 5 or > 100) return false;
+
+        await gate.WaitAsync();
+
+        try
+        {
+            if (GetBrightness() is not > 0) return false;
+
+            return await SetBrightnessAsync($"{percent}%");
+        }
+        finally { gate.Release(); }
+    }
+
     public Task<bool> SleepAsync() => ChangeAsync(sleep: true);
 
     public Task<bool> WakeAsync() => ChangeAsync(sleep: false);
@@ -49,14 +77,11 @@ public sealed class DisplayService(ILogger<DisplayService> logger)
         finally { gate.Release(); }
     }
 
-    private int? GetBrightness()
+    private int? GetBrightness(string file = "brightness")
     {
         if (backlight is null) return null;
 
-        try
-        {
-            return int.TryParse(File.ReadAllText(Path.Combine(backlight, "brightness")), out var value) ? value : null;
-        }
+        try { return int.TryParse(File.ReadAllText(Path.Combine(backlight, file)), out var value) ? value : null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             logger.LogWarning(ex, "Unable to read display brightness.");
