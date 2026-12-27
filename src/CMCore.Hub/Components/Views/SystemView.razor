@@ -1,0 +1,29 @@
+<section class="panel system-panel">
+    <div class="section-heading">
+        <h2>Raspberry Pi</h2>
+        <span class="subtle">Live · 3-second refresh</span>
+    </div>
+    <div class="metrics">
+        <article class="metric">
+            <span>CPU temperature</span>
+            <strong>@UiFormat.Number(Status.Temperature, "°C")</strong>
+        </article>
+        <article class="metric">
+            <span>Available memory</span>
+            <strong>@UiFormat.Number(Status.AvailableMemory, " GiB")</strong>
+        </article>
+        <article class="metric">
+            <span>Free storage</span>
+            <strong>@UiFormat.Number(Status.FreeStorage, " GiB")</strong>
+        </article>
+        <article class="metric">
+            <span>System uptime</span>
+            <strong>@UiFormat.Uptime(Status.Uptime)</strong>
+        </article>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public HostStatus Status { get; set; } = default!;
+}

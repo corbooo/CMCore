@@ -1,0 +1,92 @@
+<div class="@(ShowModes ? "overview-grid" : "devices-only")">
+    <section class="panel device-panel">
+        <div class="section-heading">
+            <h2>Devices</h2>
+            @if (ShowModes) { <a class="section-link" href="/?view=devices">View all <span>›</span></a> }
+        </div>
+        <div class="device-grid">
+            @foreach (var device in Devices)
+            {
+                var isWindows = device.Color == "windows";
+
+                var stateClass = device.IsHub ||
+                    (isWindows && Availability == DeviceAvailability.Reachable)
+                    ? "connected"
+                    : isWindows && Availability == DeviceAvailability.Unreachable
+                        ? "unreachable"
+                        : "";
+
+                <article class="device-card @device.Color">
+                    <div class="device-title">
+                        <h3>@device.Name</h3>
+                        <span class="device-dot @stateClass"></span>
+                    </div>
+
+                    <p>@device.Detail</p>
+
+                    @if (device.IsHub)
+                    {
+                        <a class="detail-link" href="/?view=system">
+                            System monitor <span>›</span>
+                        </a>
+                    }
+                    else if (isWindows)
+                    {
+                        <a class="detail-link @stateClass" href="/?view=windows">
+                            @(Availability switch
+                            {
+                                DeviceAvailability.Reachable => "System monitor",
+                                DeviceAvailability.Unreachable => "Unreachable",
+                                DeviceAvailability.NotConfigured => "Not configured",
+                                _ => "Checking..."
+                            })
+                            <span>›</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="device-state">Integration pending</span>
+                    }
+                </article>
+            }
+        </div>
+    </section>
+
+    @if (ShowModes)
+    {
+        <section class="panel modes-panel">
+            <div class="section-heading">
+                <h2>Station modes</h2>
+                <span class="subtle">Not configured</span>
+            </div>
+            <div class="mode-grid">
+                @foreach (var mode in Modes)
+                {
+                    <div class="mode-card @mode.Color">
+                        <span class="mode-mark"></span>
+                        <h3>@mode.Name</h3>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter] public bool ShowModes { get; set; }
+    [Parameter] public DeviceAvailability Availability { get; set; }
+
+    private static readonly (string Name, string Detail, string Color, bool IsHub)[] Devices =
+    [
+        ("Windows PC", "Desktop workstation", "windows", false),
+        ("OpenBench", "Linux workstation", "linux", false),
+        ("Samsung TV", "Media display", "tv", false),
+        ("Raspberry Pi", "CMCore Hub", "pi", true)
+    ];
+
+    private static readonly (string Name, string Color)[] Modes =
+    [
+        ("Coding", "pi"), ("Gaming", "tv"),
+        ("Chilling", "linux"), ("Night", "windows")
+    ];
+}

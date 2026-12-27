@@ -1,0 +1,51 @@
+<section class="panel system-panel windows">
+    <div class="section-heading">
+        <h2>Windows PC</h2>
+        <a class="section-link" href="/?view=devices">Back to devices</a>
+    </div>
+
+    @if (Snapshot.Metrics is { } metrics)
+    {
+        <span class="subtle">@metrics.Hostname · Live monitoring</span>
+
+        <div class="metrics">
+            <article class="metric">
+                <span>CPU usage</span>
+                <strong>@UiFormat.Number(metrics.CpuUsage, "%")</strong>
+            </article>
+
+            <article class="metric">
+                <span>Available memory</span>
+                <strong>@UiFormat.Number(metrics.AvailableMemory, " GiB")</strong>
+                <span>of @UiFormat.Number(metrics.TotalMemory, " GiB")</span>
+            </article>
+
+            <article class="metric">
+                <span>Free storage</span>
+                <strong>@UiFormat.Number(metrics.FreeStorage, " GiB")</strong>
+            </article>
+
+            <article class="metric">
+                <span>System uptime</span>
+                <strong>@UiFormat.Uptime(TimeSpan.FromSeconds(metrics.UptimeSeconds))</strong>
+            </article>
+        </div>
+    }
+    else
+    {
+        <p class="subtle">
+            @(Snapshot.Availability switch
+            {
+                DeviceAvailability.Reachable => "PC reachable. Metrics unavailable.",
+                DeviceAvailability.Unreachable => "Windows PC is unreachable.",
+                DeviceAvailability.NotConfigured => "Windows PC is not configured.",
+                _ => "Connecting to Windows PC..."
+            })
+        </p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public WindowsSnapshot Snapshot { get; set; } = default!;
+}

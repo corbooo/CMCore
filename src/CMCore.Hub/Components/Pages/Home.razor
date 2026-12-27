@@ -1,8 +1,5 @@
 @page "/"
-@inject HostStatusService HostService
-@inject DisplayService Display
-@inject WindowsStatusService WindowsStatus
-@implements IAsyncDisposable
+@using CMCore.Hub.Components.Views
 
 <PageTitle>CMCore Hub</PageTitle>
 
@@ -19,8 +16,7 @@
 
         <div class="header-actions">
             <span class="online"><span class="status-dot"></span> Hub online</span>
-
-            <button class="core-button sleep-button" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplayAsync">
+            <button class="core-button sleep-button" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
                 Sleep display
             </button>
         </div>
@@ -30,373 +26,51 @@
         @foreach (var item in Navigation)
         {
             <a href="@item.Url" class="@(CurrentView == item.Id ? "active" : null)">
-                 @item.Label
+                @item.Label
             </a>
         }
     </nav>
 
-    @if (displayError is not null) { <div class="feedback" role="alert">@displayError</div> }
+    @if (displayError is not null)
+    {
+        <div class="feedback" role="alert">@displayError</div>
+    }
 
     <main class="workspace">
         @switch (CurrentView)
         {
             case "windows":
-                var windows = WindowsStatus.Snapshot;
-
-                <section class="panel system-panel windows">
-                    <div class="section-heading">
-                        <h2>Windows PC</h2>
-                        <a class="section-link" href="/?view=devices">Back to devices</a>
-                    </div>
-
-                    @if (windows.Metrics is { } metrics)
-                    {
-                        <span class="subtle">
-                            @metrics.Hostname · Live monitoring
-                        </span>
-
-                        <div class="metrics">
-                            <article class="metric">
-                                <span>CPU usage</span>
-                                <strong>@Format(metrics.CpuUsage, "%")</strong>
-                            </article>
-
-                            <article class="metric">
-                                <span>Available memory</span>
-                                <strong>@Format(metrics.AvailableMemory, " GiB")</strong>
-                                <span>of @Format(metrics.TotalMemory, " GiB")</span>
-                            </article>
-
-                            <article class="metric">
-                                <span>Free storage</span>
-                                <strong>@Format(metrics.FreeStorage, " GiB")</strong>
-                            </article>
-
-                            <article class="metric">
-                                <span>System uptime</span>
-                                <strong>@FormatUptime(metrics.UptimeSeconds)</strong>
-                            </article>
-                        </div>
-                    }
-                    else
-                    {
-                        <p class="subtle">
-                            @(windows.Availability switch
-                            {
-                                DeviceAvailability.Reachable => "PC reachable. Metrics unavailable.",
-                                DeviceAvailability.Unreachable => "Windows PC is unreachable.",
-                                DeviceAvailability.NotConfigured => "Windows PC is not configured.",
-                                _ => "Connecting to Windows PC..."
-                            })
-                        </p>
-                    }
-                </section>
+                <WindowsView Snapshot="@WindowsStatus.Snapshot" />
                 break;
 
             case "system":
-                <section class="panel system-panel">
-                    <div class="section-heading">
-                        <h2>Raspberry Pi</h2>
-                        <span class="subtle">Live · 3-second refresh</span>
-                    </div>
-                    <div class="metrics">
-                        <article class="metric">
-                            <span>CPU temperature</span>
-                            <strong>@Format(status.Temperature, "°C")</strong>
-                        </article>
-                        <article class="metric">
-                            <span>Available memory</span>
-                            <strong>@Format(status.AvailableMemory, " GiB")</strong>
-                        </article>
-                        <article class="metric">
-                            <span>Free storage</span>
-                            <strong>@Format(status.FreeStorage, " GiB")</strong>
-                        </article>
-                        <article class="metric">
-                            <span>System uptime</span>
-                            <strong>@Uptime</strong>
-                        </article>
-                    </div>
-                </section>
+                <SystemView Status="@status" />
                 break;
 
             case "settings":
-                <section class="panel settings-panel">
-                    <h2>Display</h2>
-                    <div class="setting-row">
-                        <div>
-                            <h3>Brightness</h3>
-                            <p>Adjust the touchscreen backlight.</p>
-                        </div>
-
-                        @if (Display.IsSupported && Display.BrightnessPercent is int percent)
-                        {
-                            <div class="brightness-control">
-                                <input type="range" min="5" max="100" step="1" value="@percent" disabled="@(displayBusy || displayAsleep)" @onchange="ChangeBrightnessAsync" />
-                                <strong>@(percent)%</strong>
-                            </div>
-                        }
-                        else
-                        {
-                            <span class="subtle">Unavailable</span>
-                        }
-                    </div>
-                    <div class="setting-row">
-                        <div>
-                            <h3>Manual sleep</h3>
-                            <p>@(Display.IsSupported ? "Tap anywhere on the dark screen to wake." : "Backlight control is unavailable on this host.")</p>
-                        </div>
-
-                        <button class="core-button" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplayAsync">Sleep display</button>
-                    </div>
-                    <div class="setting-row">
-                        <div>
-                            <h3>Automatic sleep</h3>
-                            <p>Inactivity timeout is managed by Raspberry Pi OS.</p>
-                        </div>
-                        <span class="subtle">System managed</span>
-                    </div>
-                </section>
+                <SettingsView Supported="@Display.IsSupported"
+                              Brightness="@Display.BrightnessPercent"
+                              Busy="@displayBusy"
+                              Asleep="@displayAsleep"
+                              OnSleep="SleepDisplay"
+                              OnBrightnessChanged="ChangeBrightnessAsync" />
                 break;
 
             default:
-                <div class="@(CurrentView == "overview" ? "overview-grid" : "devices-only")">
-                    <section class="panel device-panel">
-                        <div class="section-heading">
-                            <h2>Devices</h2>
-                            @if (CurrentView == "overview") { <a class="section-link" href="/?view=devices">View all <span>›</span></a> }
-                        </div>
-                        <div class="device-grid">
-                            @foreach (var device in Devices)
-                            {
-                                var isWindows = device.Color == "windows";
-                                var availability = WindowsStatus.Availability;
-
-                                var stateClass = device.IsHub ||
-                                    (isWindows && availability == DeviceAvailability.Reachable)
-                                    ? "connected"
-                                    : isWindows && availability == DeviceAvailability.Unreachable
-                                        ? "unreachable"
-                                        : "";
-
-                                <article class="device-card @device.Color">
-                                    <div class="device-title">
-                                        <h3>@device.Name</h3>
-                                        <span class="device-dot @stateClass"></span>
-                                    </div>
-
-                                    <p>@device.Detail</p>
-
-                                    @if (device.IsHub)
-                                    {
-                                        <a class="detail-link" href="/?view=system">
-                                            System monitor <span>›</span>
-                                        </a>
-                                    }
-                                    else if (isWindows)
-                                    {
-                                        <a class="detail-link @stateClass" href="/?view=windows">
-                                            @(availability switch
-                                            {
-                                                DeviceAvailability.Reachable => "System monitor",
-                                                DeviceAvailability.Unreachable => "Unreachable",
-                                                DeviceAvailability.NotConfigured => "Not configured",
-                                                _ => "Checking..."
-                                            })
-                                            <span>›</span>
-                                        </a>
-                                    }
-                                    else
-                                    {
-                                        <span class="device-state">Integration pending</span>
-                                    }
-                                </article>
-                            }
-                        </div>
-                    </section>
-
-                    @if (CurrentView == "overview")
-                    {
-                        <section class="panel modes-panel">
-                            <div class="section-heading">
-                                <h2>Station modes</h2>
-                                <span class="subtle">Not configured</span>
-                            </div>
-                            <div class="mode-grid">
-                                @foreach (var mode in Modes)
-                                {
-                                    <div class="mode-card @mode.Color">
-                                        <span class="mode-mark"></span>
-                                        <h3>@mode.Name</h3>
-                                    </div>
-                                }
-                            </div>
-                        </section>
-                    }
-                </div>
+                <OverviewView ShowModes="@(CurrentView == "overview")" Availability="@WindowsStatus.Availability" />
                 break;
         }
     </main>
 
     <footer class="status-bar">
-        <div class="footer-metric"><span>CPU</span><strong>@Format(status.Temperature, "°C")</strong></div>
-        <div class="footer-metric"><span>Memory free</span><strong>@Format(status.AvailableMemory, " GiB")</strong></div>
-        <div class="footer-metric"><span>Uptime</span><strong>@Uptime</strong></div>
+        <div class="footer-metric"><span>CPU</span><strong>@UiFormat.Number(status.Temperature, "°C")</strong></div>
+        <div class="footer-metric"><span>Memory free</span><strong>@UiFormat.Number(status.AvailableMemory, " GiB")</strong></div>
+        <div class="footer-metric"><span>Uptime</span><strong>@UiFormat.Uptime(status.Uptime)</strong></div>
         <span class="architecture">@status.Architecture</span>
     </footer>
 </div>
 
 @if (displayAsleep)
 {
-    <button class="sleep-overlay" disabled="@displayBusy" @onclick="WakeDisplayAsync">
-    </button>
-}
-
-@code {
-    [SupplyParameterFromQuery(Name = "view")]
-    public string? View { get; set; }
-
-    private string CurrentView => View switch
-    {
-        "devices" => "devices",
-        "system" => "system",
-        "settings" => "settings",
-        "windows" => "windows",
-        _ => "overview"
-    };
-
-    private static readonly (string Id, string Label, string Url)[] Navigation =
-    [
-        ("overview", "Overview", "/"),
-        ("devices", "Devices", "/?view=devices"),
-        ("system", "System", "/?view=system"),
-        ("settings", "Settings", "/?view=settings")
-    ];
-
-    private static readonly (string Name, string Detail, string Color, bool IsHub)[] Devices =
-    [
-        ("Windows PC", "Desktop workstation", "windows", false),
-        ("OpenBench", "Linux workstation", "linux", false),
-        ("Samsung TV", "Media display", "tv", false),
-        ("Raspberry Pi", "CMCore Hub", "pi", true)
-    ];
-
-    private static readonly (string Name, string Color)[] Modes =
-    [
-        ("Coding", "pi"), ("Gaming", "tv"), ("Chilling", "linux"), ("Night", "windows")
-    ];
-
-    private string Uptime => $"{(int)status.Uptime.TotalHours}h {status.Uptime.Minutes}m";
-
-    private HostStatus status = default!;
-    private readonly CancellationTokenSource cancellation = new();
-    private Task? refreshTask;
-
-    private bool displayBusy;
-    private string? displayError;
-    private bool displayAsleep;
-    private bool sleepPending;
-
-    private void SleepDisplayAsync()
-    {
-        if (displayBusy || !Display.IsSupported) return;
-
-        displayBusy = true;
-        displayError = null;
-        displayAsleep = true;
-        sleepPending = true;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!sleepPending) return;
-
-        sleepPending = false;
-
-        try
-        {
-            if (!await Display.SleepAsync())
-            {
-                displayAsleep = Display.IsSleeping;
-                displayError = "Unable to put the display to sleep.";
-            }
-        }
-        finally
-        {
-            displayBusy = false;
-            StateHasChanged();
-        }
-    }
-
-    private async Task WakeDisplayAsync()
-    {
-        if (displayBusy) return;
-
-        displayBusy = true;
-
-        try
-        {
-            if (await Display.WakeAsync())
-            {
-                displayAsleep = false;
-                displayError = null;
-            }
-            else { displayError = "Unable to restore display brightness."; }
-        }
-        finally { displayBusy = false; }
-    }
-
-    protected override void OnInitialized()
-    {
-        status = HostService.GetStatus();
-        displayAsleep = Display.IsSleeping;
-    }
-
-    protected override void OnAfterRender(bool firstRender) { if (firstRender) refreshTask = RefreshAsync(); }
-
-    private async Task RefreshAsync()
-    {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
-
-        try
-        {
-            while (await timer.WaitForNextTickAsync(cancellation.Token))
-            {
-                await InvokeAsync(() =>
-                {
-                    status = HostService.GetStatus();
-                    StateHasChanged();
-                });
-            }
-        }
-        catch (OperationCanceledException) {}
-    }
-
-    private static string Format(double? value, string unit) { return value.HasValue ? $"{value.Value:F1}{unit}" : "N/A"; }
-
-    public async ValueTask DisposeAsync()
-    {
-        cancellation.Cancel();
-
-        if (refreshTask is not null) await refreshTask;
-
-        cancellation.Dispose();
-    }
-
-    private async Task ChangeBrightnessAsync(ChangeEventArgs args)
-    {
-        if (displayBusy || !int.TryParse(args.Value?.ToString(), out var percent)) return;
-
-        displayBusy = true;
-        displayError = null;
-
-        try { if (!await Display.SetBrightnessPercentAsync(percent)) displayError = "Unable to adjust display brightness."; }
-        finally { displayBusy = false; }
-    }
-
-    private static string FormatUptime(long seconds)
-    {
-        var uptime = TimeSpan.FromSeconds(seconds);
-        return $"{(int)uptime.TotalHours}h {uptime.Minutes}m";
-    }
+    <button class="sleep-overlay" disabled="@displayBusy" @onclick="WakeDisplayAsync"></button>
 }

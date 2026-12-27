@@ -1,0 +1,49 @@
+<section class="panel settings-panel">
+    <h2>Display</h2>
+
+    <div class="setting-row">
+        <div>
+            <h3>Brightness</h3>
+            <p>Adjust the touchscreen backlight.</p>
+        </div>
+
+        @if (Supported && Brightness is int percent)
+        {
+            <div class="brightness-control">
+                <input type="range" min="5" max="100" step="1" value="@percent" disabled="@(Busy || Asleep)" @onchange="OnBrightnessChanged" />
+                <strong>@(percent)%</strong>
+            </div>
+        }
+        else
+        {
+            <span class="subtle">Unavailable</span>
+        }
+    </div>
+
+    <div class="setting-row">
+        <div>
+            <h3>Manual sleep</h3>
+            <p>@(Supported ? "Tap anywhere on the dark screen to wake." : "Backlight control is unavailable on this host.")</p>
+        </div>
+
+        <button class="core-button" disabled="@(!Supported || Busy)" @onclick="OnSleep">Sleep display</button>
+    </div>
+
+    <div class="setting-row">
+        <div>
+            <h3>Automatic sleep</h3>
+            <p>Inactivity timeout is managed by Raspberry Pi OS.</p>
+        </div>
+        <span class="subtle">System managed</span>
+    </div>
+</section>
+
+@code {
+    [Parameter] public bool Supported { get; set; }
+    [Parameter] public int? Brightness { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Asleep { get; set; }
+
+    [Parameter] public EventCallback OnSleep { get; set; }
+    [Parameter] public EventCallback<ChangeEventArgs> OnBrightnessChanged { get; set; }
+}
