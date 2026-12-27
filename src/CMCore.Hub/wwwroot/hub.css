@@ -248,14 +248,37 @@ h3 { font-size: 18px; }
     border-radius: var(--card-radius);
 }
 
-.wake-button {
+.power-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.power-action {
+    --action-color: var(--device-color);
+
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    color: var(--device-color);
-    background: color-mix(in srgb, var(--device-color) 12%, var(--surface));
+    gap: 5px;
+    min-height: 64px;
+    padding: 6px;
+
+    color: var(--action-color);
+    background: color-mix(in srgb, var(--action-color) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--action-color) 30%, var(--border));
 }
+
+.power-action .hub-icon {
+    width: 24px;
+    height: 24px;
+}
+
+.power-action.wake { --action-color: var(--success); }
+.power-action.restart { --action-color: var(--linux); }
+.power-action.danger { --action-color: var(--danger); }
+
 .empty-state { align-items: center; text-align: center; }
 
 /* Settings and feedback */
@@ -299,6 +322,7 @@ h3 { font-size: 18px; }
     .device-card, .metric { gap: 6px; }
     .navigation { padding: 3px; gap: 3px; }
     .core-button { min-height: 44px; padding: 6px 12px; box-sizing: border-box; }
+    .power-action { min-height: 64px; }
     .section-heading { min-height: 24px; }
     .setting-row { padding: 12px 0; }
     h2 { font-size: 17px; }

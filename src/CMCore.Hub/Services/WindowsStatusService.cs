@@ -27,6 +27,16 @@ public sealed class WindowsStatusService(IConfiguration configuration, SshComman
     public WindowsSnapshot Snapshot => snapshot;
     public DeviceAvailability Availability => Snapshot.Availability;
 
+    private readonly SemaphoreSlim refresh = new(0, 1);
+    private long fastRefreshUntil;
+
+    public void RequestRefresh()
+    {
+        Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 45000);
+
+        lock (refresh) { if (refresh.CurrentCount == 0) refresh.Release(); }
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (string.IsNullOrWhiteSpace(host))
@@ -48,9 +58,9 @@ public sealed class WindowsStatusService(IConfiguration configuration, SshComman
                     snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable);
                 }
 
-                var interval = snapshot.Availability == DeviceAvailability.Unreachable ? 60 : 15;
+                var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3 : snapshot.Availability == DeviceAvailability.Unreachable ? 60 : 15;
 
-                await Task.Delay(TimeSpan.FromSeconds(interval), stoppingToken);
+                await refresh.WaitAsync(TimeSpan.FromSeconds(interval), stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }

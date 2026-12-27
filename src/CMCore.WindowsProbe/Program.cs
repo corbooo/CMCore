@@ -4,6 +4,18 @@ using System.Text.Json;
 
 try
 {
+    if (args is ["--sleep"])
+    {
+        Native.Sleep();
+        return 0;
+    }
+
+    if (args.Length != 0)
+    {
+        Console.Error.WriteLine("Unknown command.");
+        return 1;
+    }
+
     var before = Native.ReadCpuTimes();
     await Task.Delay(500);
     var after = Native.ReadCpuTimes();
@@ -46,6 +58,9 @@ internal static class Native
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
 
+    [DllImport("powrprof.dll", SetLastError = true)]
+    private static extern byte SetSuspendState(byte hibernate, byte force, byte diableWakeEvents);
+
     public static (ulong Idle, ulong Kernel, ulong User) ReadCpuTimes()
     {
         if (!GetSystemTimes(out var idle, out var kernel, out var user)) throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -61,6 +76,8 @@ internal static class Native
 
         return status;
     }
+
+    public static void Sleep() { if (SetSuspendState(0, 0, 0) == 0) throw new Win32Exception(Marshal.GetLastWin32Error()); }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct MemoryStatus
