@@ -3,15 +3,15 @@
 
 <PageTitle>CMCore Hub</PageTitle>
 
-<div class="dashboard @(CurrentView == "windows" ? "windows" : "pi")">
+<div class="dashboard @(CurrentView == "windows" ? "windows" : CurrentView == "openbench" ? "linux" : "pi")">
     <header class="hub-header">
-        <a class="brand" href="/" aria-label="CMCore Hub overview">
+        <a class="brand" href="/">
             <img class="brand-logo" src="images/CMLogo.png" alt="CM" />
         </a>
 
         @if (CurrentView != "system")
         {
-            <a class="hub-summary" href="/?view=system" aria-label="View Raspberry Pi system metrics">
+            <a class="hub-summary" href="/?view=system">
                 <span title="CPU temperature"><HubIcon Name="temperature" /> @UiFormat.Number(status.Temperature, "°C")</span>
                 <span title="Free memory"><HubIcon Name="memory" /> @UiFormat.Number(status.AvailableMemory, " GiB")</span>
                 <span class="summary-uptime" title="Uptime"><HubIcon Name="clock" /> @UiFormat.Uptime(status.Uptime)</span>
@@ -20,18 +20,18 @@
 
         <div class="header-actions">
             <span class="online" title="Hub online"><span class="status-dot"></span><span>Hub online</span></span>
-            <button class="core-button sleep-button" title="Sleep display" aria-label="Sleep display"
+            <button class="core-button sleep-button" title="Sleep display"
                     disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
                 <HubIcon Name="power" />
             </button>
         </div>
     </header>
 
-    <nav class="navigation" aria-label="Hub navigation">
+    <nav class="navigation">
         @foreach (var item in Navigation)
         {
-            var active = CurrentView == item.Id || (CurrentView == "windows" && item.Id == "overview");
-            <a href="@item.Url" class="@(active ? "active" : null)" aria-current="@(active ? "location" : null)">
+            var active = CurrentView == item.Id || ((CurrentView == "windows" || CurrentView == "openbench") && item.Id == "overview");
+            <a href="@item.Url" class="@(active ? "active" : null)" >
                 <HubIcon Name="@item.Icon" />
                 <span>@item.Label</span>
             </a>
@@ -49,6 +49,9 @@
             case "windows":
                 <WindowsView Snapshot="@WindowsStatus.Snapshot" />
                 break;
+            case "openbench":
+                <OpenBenchView Snapshot="@OpenBench.Snapshot" />
+                break;
             case "system":
                 <SystemView Status="@status" />
                 break;
@@ -60,7 +63,7 @@
                               OnBrightnessChanged="ChangeBrightnessAsync" />
                 break;
             default:
-                <OverviewView Availability="@WindowsStatus.Availability" />
+                <OverviewView Availability="@WindowsStatus.Availability" OpenBenchSnapshot="@OpenBench.Snapshot" />
                 break;
         }
     </main>
@@ -68,5 +71,5 @@
 
 @if (displayAsleep)
 {
-    <button class="sleep-overlay" aria-label="Wake display" disabled="@displayBusy" @onclick="WakeDisplayAsync"></button>
+    <button class="sleep-overlay" disabled="@displayBusy" @onclick="WakeDisplayAsync"></button>
 }

@@ -11,6 +11,8 @@ builder.Services.AddSingleton<DisplayService>();
 builder.Services.AddSingleton<SshCommandService>();
 builder.Services.AddSingleton<WakeOnLanService>();
 builder.Services.AddSingleton<WindowsPowerService>();
+builder.Services.AddSingleton<OpenBenchService>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<OpenBenchService>());
 
 builder.Services.AddSingleton<WindowsStatusService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<WindowsStatusService>());

@@ -17,13 +17,13 @@
                     <span>CPU usage</span>
                     <strong>@UiFormat.Number(metrics.CpuUsage, "%")</strong>
 
-                    @if (metrics.CpuUsage is double cpu) { <progress value="@cpu" max="100" aria-label="CPU usage"></progress> }
+                    @if (metrics.CpuUsage is double cpu) { <progress value="@cpu" max="100"></progress> }
                 </article>
 
                 <article class="metric">
                     <span>Memory usage</span>
                     <strong>@UiFormat.Number(memoryUsage, "%")</strong>
-                    <progress value="@memoryUsage" max="100" aria-label="Memory usage"></progress>
+                    <progress value="@memoryUsage" max="100"></progress>
                     <span>@UiFormat.Number(metrics.AvailableMemory, " GiB") free</span>
                 </article>
 

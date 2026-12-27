@@ -1,0 +1,100 @@
+@inject OpenBenchService OpenBench
+
+<section class="panel system-panel linux">
+    <div class="section-heading">
+        <h2><HubIcon Name="linux" /> OpenBench</h2>
+        <a class="section-link" href="/"><HubIcon Name="back" /> Overview</a>
+    </div>
+
+    <div class="windows-layout">
+        <article class="metric">
+            <span>Connection status</span>
+            <strong>@StatusText</strong>
+            <span>@StatusDetail</span>
+        </article>
+
+        <aside class="power-panel">
+            <div class="section-heading">
+                <h3>Power</h3>
+            </div>
+            @if (confirmShutdown)
+            {
+                <h3>Shut down OpenBench?</h3>
+                <p class="subtle">Make sure your work is saved.</p>
+                <button class="core-button power-action danger" disabled="@(!CanShutdown)" @onclick="ShutdownAsync">Confirm</button>
+                <button class="core-button" @onclick="() => confirmShutdown = false">Cancel</button>
+            }
+            else
+            {
+                <div class="power-actions">
+                    <button class="core-button power-action wake" disabled="@(!CanWake)" @onclick="WakeAsync">
+                        <HubIcon Name="power" /> Wake
+                    </button>
+                    <button class="core-button power-action danger" disabled="@(!CanShutdown)" @onclick="() => confirmShutdown = true">
+                        <HubIcon Name="power" /> Shutdown
+                    </button>
+                </div>
+            }
+            @if (busy) { <p class="subtle" role="status">Sending request...</p> }
+            else if (message is not null) { <p class="subtle" role="status">@message</p> }
+        </aside>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public OpenBenchSnapshot Snapshot { get; set; } = new(DeviceAvailability.Checking);
+
+    private bool busy, confirmShutdown;
+    private string? message;
+    private long nextActionAt;
+
+    private bool Ready => !busy && Environment.TickCount64 >= nextActionAt;
+    private bool CanWake => Ready && Snapshot.Availability == DeviceAvailability.Unreachable;
+    private bool CanShutdown => Ready && Snapshot.SshReady;
+
+    private string StatusText => Snapshot.Availability switch
+    {
+        DeviceAvailability.Reachable => Snapshot.SshReady ? "Online" : "SSH unavailable",
+        DeviceAvailability.Unreachable => "Unreachable",
+        DeviceAvailability.NotConfigured => "Not configured",
+        _ => "Checking..."
+    };
+
+    private string StatusDetail => Snapshot.Availability switch
+    {
+        DeviceAvailability.Reachable => Snapshot.SshReady ? "SSH control ready." : "Host responds on port 22, but SSH authentication or command execution failed.",
+        DeviceAvailability.Unreachable => "SSH port is not reachable. The PC may be off or disconnected.",
+        DeviceAvailability.NotConfigured => "OpenBench host is missing from settings.",
+        _ => "Checking the OpenBench connection."
+    };
+
+    private async Task WakeAsync()
+    {
+        if (!CanWake) return;
+        await RunAsync(OpenBench.WakeAsync, "Wake packet sent.", "Wake packet not sent.");
+    }
+
+    private async Task ShutdownAsync()
+    {
+        if (!CanShutdown) return;
+        confirmShutdown = false;
+        await RunAsync(OpenBench.ShutdownAsync, "Shutdown request accepted.", "No confirmation. Check OpenBench status.");
+    }
+
+    private async Task RunAsync(Func<Task<bool>> action, string success, string failure)
+    {
+        busy = true;
+        message = null;
+        try { message = await action() ? success : failure; }
+        finally
+        {
+            nextActionAt = Environment.TickCount64 + 5000;
+            busy = false;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!Snapshot.SshReady) confirmShutdown = false;
+    }
+}

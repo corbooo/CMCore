@@ -10,7 +10,7 @@
         @if (Supported && Brightness is int percent)
         {
             <div class="brightness-control">
-                <input type="range" aria-label="Display brightness" min="5" max="100" step="1" value="@percent" disabled="@(Busy || Asleep)" @onchange="OnBrightnessChanged" />
+                <input type="range" min="5" max="100" step="1" value="@percent" disabled="@(Busy || Asleep)" @onchange="OnBrightnessChanged" />
                 <strong>@(percent)%</strong>
             </div>
         }

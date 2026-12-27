@@ -9,6 +9,7 @@ public partial class Home : IAsyncDisposable
     [Inject] private HostStatusService HostService { get; set; } = default!;
     [Inject] private DisplayService Display { get; set; } = default!;
     [Inject] private WindowsStatusService WindowsStatus { get; set; } = default!;
+    [Inject] private OpenBenchService OpenBench { get; set; } = default!;
 
     [SupplyParameterFromQuery(Name = "view")]
     public string? View { get; set; }
@@ -18,6 +19,7 @@ public partial class Home : IAsyncDisposable
         "system" => "system",
         "settings" => "settings",
         "windows" => "windows",
+        "openbench" => "openbench",
         _ => "overview"
     };
 

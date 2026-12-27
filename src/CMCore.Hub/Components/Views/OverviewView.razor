@@ -4,16 +4,21 @@
         <div class="device-grid">
             @foreach (var device in Devices)
             {
-                var isWindows = device.Color == "windows";
-                var state = isWindows ? Availability : DeviceAvailability.NotConfigured;
+                var state = device.Color switch
+                {
+                    "windows" => Availability,
+                    "linux" => OpenBenchSnapshot.Availability,
+                    _ => DeviceAvailability.NotConfigured
+                };
+                var sshUnavailable = device.Color == "linux" && state == DeviceAvailability.Reachable && !OpenBenchSnapshot.SshReady;
                 <a class="device-card @device.Color" href="@device.Url">
                     <div class="device-title">
                         <span class="device-icon"><HubIcon Name="@device.Color" /></span>
-                        <span class="device-dot @StateClass(state)" aria-hidden="true"></span>
+                        <span class="device-dot @(sshUnavailable ? "" : StateClass(state))"></span>
                     </div>
                     <h3>@device.Name</h3>
                     <div class="device-card-footer">
-                        <span class="device-state @StateClass(state)">@StateText(state)</span>
+                        <span class="device-state @(sshUnavailable ? "" : StateClass(state))">@(sshUnavailable ? "SSH unavailable" : StateText(state))</span>
                         @if (device.Url is not null) { <HubIcon Name="chevron" /> }
                     </div>
                 </a>
@@ -40,11 +45,12 @@
 
 @code {
     [Parameter] public DeviceAvailability Availability { get; set; }
+    [Parameter] public OpenBenchSnapshot OpenBenchSnapshot { get; set; } = new(DeviceAvailability.Checking);
 
     private static readonly (string Name, string Color, string? Url)[] Devices =
     [
         ("Windows PC", "windows", "/?view=windows"),
-        ("OpenBench", "linux", null),
+        ("OpenBench", "linux", "/?view=openbench"),
         ("Samsung TV", "tv", null)
     ];
 
