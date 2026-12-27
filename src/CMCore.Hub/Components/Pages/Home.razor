@@ -9,7 +9,11 @@
 <div class="dashboard">
     <header class="hub-header">
         <div class="brand">
-            <h1>CMCore <span>Hub</span></h1>
+            <h1 class="brand-title">
+                <img class="brand-logo" src="images/CMLogo.png" alt="" />
+                <span class="brand-core">Core</span>
+                <span class="brand-hub">Hub</span>
+            </h1>
             <span class="host-name">@status.Hostname</span>
         </div>
         <div class="header-actions">
@@ -37,6 +41,59 @@
     <main class="workspace">
         @switch (CurrentView)
         {
+            case "windows":
+                var windows = WindowsStatus.Snapshot;
+
+                <section class="panel system-panel windows">
+                    <div class="section-heading">
+                        <h2>Windows PC</h2>
+                        <a class="section-link" href="/?view=devices">Back to devices</a>
+                    </div>
+
+                    @if (windows.Metrics is { } metrics)
+                    {
+                        <span class="subtle">
+                            @metrics.Hostname · Live monitoring
+                        </span>
+
+                        <div class="metrics">
+                            <article class="metric">
+                                <span>CPU usage</span>
+                                <strong>@Format(metrics.CpuUsage, "%")</strong>
+                            </article>
+
+                            <article class="metric">
+                                <span>Available memory</span>
+                                <strong>@Format(metrics.AvailableMemory, " GiB")</strong>
+                                <span>of @Format(metrics.TotalMemory, " GiB")</span>
+                            </article>
+
+                            <article class="metric">
+                                <span>Free storage</span>
+                                <strong>@Format(metrics.FreeStorage, " GiB")</strong>
+                            </article>
+
+                            <article class="metric">
+                                <span>System uptime</span>
+                                <strong>@FormatUptime(metrics.UptimeSeconds)</strong>
+                            </article>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="subtle">
+                            @(windows.Availability switch
+                            {
+                                DeviceAvailability.Reachable => "PC reachable. Metrics unavailable.",
+                                DeviceAvailability.Unreachable => "Windows PC is unreachable.",
+                                DeviceAvailability.NotConfigured => "Windows PC is not configured.",
+                                _ => "Connecting to Windows PC..."
+                            })
+                        </p>
+                    }
+                </section>
+                break;
+
             case "system":
                 <section class="panel system-panel">
                     <div class="section-heading">
@@ -67,7 +124,7 @@
             case "settings":
                 <section class="panel settings-panel">
                     <h2>Display</h2>
-                    <div class="settings-row">
+                    <div class="setting-row">
                         <div>
                             <h3>Brightness</h3>
                             <p>Adjust the touchscreen backlight.</p>
@@ -148,15 +205,16 @@
                                     }
                                     else if (isWindows)
                                     {
-                                        <span class="device-state @stateClass">
+                                        <a class="detail-link @stateClass" href="/?view=windows">
                                             @(availability switch
                                             {
-                                                DeviceAvailability.Reachable => "SSH reachable",
+                                                DeviceAvailability.Reachable => "System monitor",
                                                 DeviceAvailability.Unreachable => "Unreachable",
                                                 DeviceAvailability.NotConfigured => "Not configured",
                                                 _ => "Checking..."
                                             })
-                                        </span>
+                                            <span>›</span>
+                                        </a>
                                     }
                                     else
                                     {
@@ -215,6 +273,7 @@
         "devices" => "devices",
         "system" => "system",
         "settings" => "settings",
+        "windows" => "windows",
         _ => "overview"
     };
 
@@ -345,5 +404,11 @@
 
         try { if (!await Display.SetBrightnessPercentAsync(percent)) displayError = "Unable to adjust display brightness."; }
         finally { displayBusy = false; }
+    }
+
+    private static string FormatUptime(long seconds)
+    {
+        var uptime = TimeSpan.FromSeconds(seconds);
+        return $"{(int)uptime.TotalHours}h {uptime.Minutes}m";
     }
 }

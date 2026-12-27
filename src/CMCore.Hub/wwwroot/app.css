@@ -1,3 +1,4 @@
+
 :root {
     --background: #101416;
     --surface: #1a1f23;
@@ -7,6 +8,8 @@
     --text: #e8edf0;
     --muted: #98a3ad;
     --feedback: #151a1e;
+    --success: #42d392;
+    --danger: #ef7575;
 
     --card-radius: 14px;
     --button-radius: 8px;
@@ -17,8 +20,18 @@ html, body {
     background: var(--background);
     color: var(--text);
     font-family: "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
+input, textarea, pre, code {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+img { -webkit-user-drag: none; }
+
+/* Buttons */
 .core-button {
     min-height: 48px;
     padding: 10px 16px;
@@ -30,19 +43,7 @@ html, body {
     cursor: pointer;
 }
 
-.core-button:hover {
-    border-color: #536067;
-}
-
-.core-button:active {
-    opacity: 0.75;
-}
-
-.core-button:focus-visible {
-    outline: 2px solid var(--accent);
-}
-
-.core-button:disabled {
-    opacity: 0.4;
-    cursor: default;
-}
+.core-button:hover { border-color: #536067; }
+.core-button:active { opacity: 0.75; }
+.core-button:focus-visible { outline: 2px solid var(--accent); }
+.core-button:disabled { opacity: 0.4; cursor: default; }

@@ -1,9 +1,15 @@
+
+/* Layout */
+.dashboard, .workspace, .panel,
+.device-card, .mode-card, .metric {
+    display: flex;
+    flex-direction: column;
+}
+
 .dashboard {
     box-sizing: border-box;
     min-height: 100dvh;
     padding: 16px 20px 12px;
-    display: flex;
-    flex-direction: column;
     gap: 12px;
 }
 
@@ -15,30 +21,66 @@
     gap: 12px;
 }
 
-.brand { justify-content: flex-start; }
+.workspace { flex: 1; min-width: 0; }
 
+.overview-grid, .devices-only {
+    display: grid;
+    gap: 12px;
+    flex: 1;
+}
+
+.overview-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+.devices-only { grid-template-columns: minmax(0, 1fr); }
+
+.panel {
+    flex: 1;
+    min-width: 0;
+    gap: 12px;
+    padding: 16px;
+    background: var(--feedback);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+}
+
+/* Typography */
 h1, h2, h3, p { margin: 0; }
-h1 { color: var(--text); font-size: 28px; font-weight: 650; letter-spacing: -0.8px; }
-h1 span { color: var(--accent); }
-h2 { font-size: 19px; font-weight: 600; }
-h3 { font-size: 18px; font-weight: 600; }
+h2, h3 { font-weight: 600; }
+h2 { font-size: 19px; }
+h3 { font-size: 18px; }
 
-.host-name, .subtle, .device-state, .architecture {
+.host-name, .subtle, .device-state, .architecture, .status-bar {
     color: var(--muted);
     font-size: 13px;
 }
 
 .host-name { text-transform: uppercase; letter-spacing: 1px; }
 
-.online {
-    color: #42d392;
-    font-size: 14px;
-    display: inline-flex;
+/* Header */
+.brand { justify-content: flex-start; }
+
+.brand-title {
+    display: flex;
     align-items: center;
-    gap: 7px;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
     white-space: nowrap;
 }
 
+.brand-logo { width: 38px; height: 30px; object-fit: contain; }
+.brand-core { color: var(--accent); }
+.brand-hub { margin-left: 6px; }
+
+.online {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--success);
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* Status indicators */
 .status-dot, .device-dot {
     width: 8px;
     height: 8px;
@@ -47,35 +89,12 @@ h3 { font-size: 18px; font-weight: 600; }
     flex-shrink: 0;
 }
 
-.status-dot, .device-dot.connected { background: #42d392; }
+.status-dot, .device-dot.connected { background: var(--success); }
+.device-dot.unreachable { background: var(--danger); }
+.device-state.connected { color: var(--success); }
+.device-state.unreachable { color: var(--danger); }
 
-.device-dot.unreachable { background: #ef7575; }
-
-.device-state.connected { color: #42d392; }
-
-.device-state.unreachable { color: #ef7575; }
-
-.brightness-control {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    width: min(260px, 100%);
-}
-
-.brightness-control input {
-    flex: 1;
-    min-width: 0;
-    height: 32px;
-    accent-color: var(--accent);
-    cursor: pointer;
-}
-
-.brightness-control strong {
-    min-width: 48px;
-    text-align: right;
-    color: var(--accent);
-}
-
+/* Navigation and links */
 .navigation {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -87,9 +106,9 @@ h3 { font-size: 18px; font-weight: 600; }
 }
 
 .navigation a {
-    min-height: 46px;
     display: grid;
     place-items: center;
+    min-height: 46px;
     color: var(--muted);
     text-decoration: none;
     border-radius: 5px;
@@ -104,44 +123,17 @@ h3 { font-size: 18px; font-weight: 600; }
 }
 
 .navigation a:hover { color: var(--text); }
+
 .navigation a:focus-visible, .detail-link:focus-visible, .section-link:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 
-.workspace {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.overview-grid, .devices-only {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    gap: 12px;
-    flex: 1;
-}
-
-.devices-only { grid-template-columns: minmax(0, 1fr); }
-
-.panel {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-    flex: 1;
-    padding: 16px;
-    background: var(--feedback);
-    border: 1px solid var(--border);
-    border-radius: var(--card-radius);
-}
-
 .section-heading { min-height: 28px; flex-wrap: wrap; }
-.section-link, .detail-link { color: var(--accent); text-decoration: none; }
-.section-link { font-size: 14px; }
+.section-link, .detail-link { color: var(--accent); text-decoration: none; font-size: 14px; }
 .section-link:hover, .detail-link:hover { text-decoration: underline; }
 
+/* Device and mode cards */
 .device-grid, .mode-grid, .metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -160,8 +152,6 @@ h3 { font-size: 18px; font-weight: 600; }
     border-radius: 12px;
     min-width: 0;
     padding: 14px;
-    display: flex;
-    flex-direction: column;
     justify-content: center;
     gap: 8px;
 }
@@ -169,8 +159,9 @@ h3 { font-size: 18px; font-weight: 600; }
 .device-card { border-left: 3px solid var(--device-color); }
 .device-card h3 { color: var(--device-color); }
 .device-card p, .setting-row p { color: var(--muted); font-size: 14px; line-height: 1.4; }
+
 .device-state, .detail-link { margin-top: auto; padding-top: 5px; }
-.detail-link { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; }
+.detail-link { display: flex; align-items: center; gap: 8px; min-height: 32px; }
 
 .mode-card {
     align-items: center;
@@ -188,21 +179,39 @@ h3 { font-size: 18px; font-weight: 600; }
 
 .mode-card h3 { color: var(--muted); font-size: 17px; }
 
+/* System metrics */
 .metric { padding: 20px; gap: 10px; }
 .metric span { color: var(--muted); font-size: 16px; }
 .metric strong { color: var(--accent); font-size: clamp(24px, 4vw, 38px); font-weight: 600; }
 
+/* Settings */
 .settings-panel { justify-content: flex-start; }
 .setting-row { padding: 18px 0; border-bottom: 1px solid var(--border); }
 .setting-row h3 { margin-bottom: 6px; }
 .setting-row .core-button { flex-shrink: 0; }
 
+.brightness-control {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(260px, 100%);
+}
+
+.brightness-control input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.brightness-control strong { min-width: 48px; text-align: right; color: var(--accent); }
+
+/* Footer and feedback */
 .status-bar {
     min-height: 32px;
     border-top: 1px solid var(--border);
     padding-top: 8px;
-    color: var(--muted);
-    font-size: 13px;
     flex-wrap: wrap;
 }
 
@@ -217,6 +226,7 @@ h3 { font-size: 18px; font-weight: 600; }
     border-radius: var(--button-radius);
 }
 
+/* Display sleep */
 .sleep-overlay {
     position: fixed;
     inset: 0;
@@ -230,6 +240,7 @@ h3 { font-size: 18px; font-weight: 600; }
     touch-action: manipulation;
 }
 
+/* Responsive layouts */
 @media (max-width: 760px) {
     .dashboard { padding: 12px; }
     .host-name { display: none; }
@@ -238,11 +249,37 @@ h3 { font-size: 18px; font-weight: 600; }
 }
 
 @media (max-width: 450px) {
-    h1 { font-size: 22px; }
-    .hub-header { flex-wrap: wrap; }
-    .panel { padding: 12px; }
-    .device-card, .mode-card, .metric { padding: 12px; }
+    .hub-header, .setting-row { flex-wrap: wrap; }
+    .panel, .device-card, .mode-card, .metric { padding: 12px; }
     .navigation a { font-size: 14px; }
-    .setting-row { flex-wrap: wrap; }
     .architecture { display: none; }
+}
+
+/* Compact landscape / touchscreen */
+@media (orientation: landscape) and (max-height: 650px) {
+    .dashboard { height: 100dvh; padding: 10px 12px 8px; gap: 8px; }
+
+    .workspace, .overview-grid, .devices-only, .panel,
+    .device-grid, .mode-grid, .metrics,
+    .device-card, .mode-card, .metric { min-height: 0; }
+
+    .workspace { overflow-y: auto; }
+    .overview-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+
+    .panel, .device-grid, .mode-grid, .metrics { gap: 8px; }
+    .panel, .device-card, .mode-card, .metric { padding: 10px; }
+    .device-card, .mode-card, .metric { gap: 5px; }
+
+    .navigation { padding: 3px; gap: 3px; }
+    .navigation a { min-height: 36px; }
+    .core-button { min-height: 40px; padding: 6px 12px; box-sizing: border-box; }
+
+    .section-heading { min-height: 22px; }
+    .detail-link { min-height: 24px; padding-top: 2px; }
+    .setting-row { padding: 10px 0; }
+    .status-bar { min-height: 24px; padding-top: 5px; font-size: 12px; }
+
+    h2 { font-size: 17px; }
+    h3 { font-size: 16px; }
+    .metric strong { font-size: clamp(24px, 4vw, 32px); }
 }

@@ -8,6 +8,7 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddSingleton<HostStatusService>();
 builder.Services.AddSingleton<DisplayService>();
+builder.Services.AddSingleton<SshCommandService>();
 
 builder.Services.AddSingleton<WindowsStatusService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<WindowsStatusService>());
