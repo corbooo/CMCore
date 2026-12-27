@@ -1,6 +1,7 @@
 @page "/"
 @inject HostStatusService HostService
 @inject DisplayService Display
+@inject WindowsStatusService WindowsStatus
 @implements IAsyncDisposable
 
 <PageTitle>CMCore Hub</PageTitle>
@@ -121,14 +122,46 @@
                         <div class="device-grid">
                             @foreach (var device in Devices)
                             {
+                                var isWindows = device.Color == "windows";
+                                var availability = WindowsStatus.Availability;
+
+                                var stateClass = device.IsHub ||
+                                    (isWindows && availability == DeviceAvailability.Reachable)
+                                    ? "connected"
+                                    : isWindows && availability == DeviceAvailability.Unreachable
+                                        ? "unreachable"
+                                        : "";
+
                                 <article class="device-card @device.Color">
                                     <div class="device-title">
                                         <h3>@device.Name</h3>
-                                        <span class="device-dot @(device.IsHub ? "connected" : "")"></span>
+                                        <span class="device-dot @stateClass"></span>
                                     </div>
+
                                     <p>@device.Detail</p>
-                                    @if (device.IsHub) { <a class="detail-link" href="/?view=system">System monitor <span>›</span></a> }
-                                    else { <span class="device-state">Integration pending</span> }
+
+                                    @if (device.IsHub)
+                                    {
+                                        <a class="detail-link" href="/?view=system">
+                                            System monitor <span>›</span>
+                                        </a>
+                                    }
+                                    else if (isWindows)
+                                    {
+                                        <span class="device-state @stateClass">
+                                            @(availability switch
+                                            {
+                                                DeviceAvailability.Reachable => "SSH reachable",
+                                                DeviceAvailability.Unreachable => "Unreachable",
+                                                DeviceAvailability.NotConfigured => "Not configured",
+                                                _ => "Checking..."
+                                            })
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="device-state">Integration pending</span>
+                                    }
                                 </article>
                             }
                         </div>

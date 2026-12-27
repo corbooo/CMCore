@@ -49,6 +49,12 @@ h3 { font-size: 18px; font-weight: 600; }
 
 .status-dot, .device-dot.connected { background: #42d392; }
 
+.device-dot.unreachable { background: #ef7575; }
+
+.device-state.connected { color: #42d392; }
+
+.device-state.unreachable { color: #ef7575; }
+
 .brightness-control {
     display: flex;
     align-items: center;
