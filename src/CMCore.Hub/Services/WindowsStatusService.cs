@@ -48,7 +48,9 @@ public sealed class WindowsStatusService(IConfiguration configuration, SshComman
                     snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable);
                 }
 
-                await Task.Delay(TimeSpan.FromSeconds(15), stoppingToken);
+                var interval = snapshot.Availability == DeviceAvailability.Unreachable ? 60 : 15;
+
+                await Task.Delay(TimeSpan.FromSeconds(interval), stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
