@@ -16,11 +16,11 @@
             </h1>
             <span class="host-name">@status.Hostname</span>
         </div>
+
         <div class="header-actions">
             <span class="online"><span class="status-dot"></span> Hub online</span>
-            <button class="core-button sleep-button"
-                    disabled="@(!Display.IsSupported || displayBusy)"
-                    @onclick="SleepDisplayAsync">
+
+            <button class="core-button sleep-button" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplayAsync">
                 Sleep display
             </button>
         </div>
@@ -29,9 +29,8 @@
     <nav class="navigation">
         @foreach (var item in Navigation)
         {
-            <a href="@item.Url"
-               class="@(CurrentView == item.Id ? "active" : null)">
-                @item.Label
+            <a href="@item.Url" class="@(CurrentView == item.Id ? "active" : null)">
+                 @item.Label
             </a>
         }
     </nav>
@@ -133,15 +132,7 @@
                         @if (Display.IsSupported && Display.BrightnessPercent is int percent)
                         {
                             <div class="brightness-control">
-                                <input type="range"
-                                    min="5"
-                                    max="100"
-                                    step="1"
-                                    value="@percent"
-                                    aria-label="Display brightness"
-                                    disabled="@(displayBusy || displayAsleep)"
-                                    @onchange="ChangeBrightnessAsync" />
-                                
+                                <input type="range" min="5" max="100" step="1" value="@percent" disabled="@(displayBusy || displayAsleep)" @onchange="ChangeBrightnessAsync" />
                                 <strong>@(percent)%</strong>
                             </div>
                         }
@@ -155,9 +146,8 @@
                             <h3>Manual sleep</h3>
                             <p>@(Display.IsSupported ? "Tap anywhere on the dark screen to wake." : "Backlight control is unavailable on this host.")</p>
                         </div>
-                        <button class="core-button"
-                                disabled="@(!Display.IsSupported || displayBusy)"
-                                @onclick="SleepDisplayAsync">Sleep display</button>
+
+                        <button class="core-button" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplayAsync">Sleep display</button>
                     </div>
                     <div class="setting-row">
                         <div>
@@ -258,9 +248,7 @@
 
 @if (displayAsleep)
 {
-    <button class="sleep-overlay"
-            disabled="@displayBusy"
-            @onclick="WakeDisplayAsync">
+    <button class="sleep-overlay" disabled="@displayBusy" @onclick="WakeDisplayAsync">
     </button>
 }
 
