@@ -2,8 +2,8 @@
 
 <section class="panel system-panel windows">
     <div class="section-heading">
-        <h2>Windows PC</h2>
-        <a class="section-link" href="/?view=devices">Back to devices ›</a>
+        <h2><HubIcon Name="windows" /> Windows PC</h2>
+        <a class="section-link" href="/"><HubIcon Name="back" /> Overview</a>
     </div>
 
     <div class="windows-layout">
@@ -16,13 +16,13 @@
                     <span>CPU usage</span>
                     <strong>@UiFormat.Number(metrics.CpuUsage, "%")</strong>
 
-                    @if (metrics.CpuUsage is double cpu) { <progress value="@cpu" max="100"></progress> }
+                    @if (metrics.CpuUsage is double cpu) { <progress value="@cpu" max="100" aria-label="CPU usage"></progress> }
                 </article>
 
                 <article class="metric">
                     <span>Memory usage</span>
                     <strong>@UiFormat.Number(memoryUsage, "%")</strong>
-                    <progress value="@memoryUsage" max="100"></progress>
+                    <progress value="@memoryUsage" max="100" aria-label="Memory usage"></progress>
                     <span>@UiFormat.Number(metrics.AvailableMemory, " GiB") free</span>
                 </article>
 
@@ -51,7 +51,7 @@
             <span class="subtle">@StatusText</span>
 
             <button class="core-button wake-button" disabled="@(busy || Snapshot.Availability != DeviceAvailability.Unreachable)" @onclick="WakeAsync">
-                @(busy ? "Sending..." : "⏻ Wake PC")
+                <HubIcon Name="power" /> @(busy ? "Sending..." : "Wake PC")
             </button>
 
             @if (message is not null && Snapshot.Availability != DeviceAvailability.Reachable) { <p class="subtle" role="status">@message</p> }

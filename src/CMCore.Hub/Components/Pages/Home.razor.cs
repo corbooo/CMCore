@@ -15,19 +15,17 @@ public partial class Home : IAsyncDisposable
 
     private string CurrentView => View switch
     {
-        "devices" => "devices",
         "system" => "system",
         "settings" => "settings",
         "windows" => "windows",
         _ => "overview"
     };
 
-    private static readonly (string Id, string Label, string Url)[] Navigation =
+    private static readonly (string Id, string Label, string Url, string Icon)[] Navigation =
     [
-        ("overview", "Overview", "/"),
-        ("devices", "Devices", "/?view=devices"),
-        ("system", "System", "/?view=system"),
-        ("settings", "Settings", "/?view=settings")
+        ("overview", "Overview", "/", "home"),
+        ("system", "Hub", "/?view=system", "hub"),
+        ("settings", "Settings", "/?view=settings", "settings")
     ];
 
     private HostStatus status = default!;

@@ -45,6 +45,8 @@ img { -webkit-user-drag: none; }
     border-radius: var(--button-radius);
     font: inherit;
     cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, background 0.15s ease;
 }
 
 .core-button:hover { border-color: #536067; }
@@ -53,4 +55,9 @@ img { -webkit-user-drag: none; }
 .core-button:active:not(:disabled) {
     opacity: 0.85;
     transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .core-button { transition: none; }
+    .core-button:active:not(:disabled) { transform: none; }
 }

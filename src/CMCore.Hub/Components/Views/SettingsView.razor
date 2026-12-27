@@ -1,5 +1,5 @@
 <section class="panel settings-panel">
-    <h2>Display</h2>
+    <h2><HubIcon Name="settings" /> Display settings</h2>
 
     <div class="setting-row">
         <div>
@@ -10,7 +10,7 @@
         @if (Supported && Brightness is int percent)
         {
             <div class="brightness-control">
-                <input type="range" min="5" max="100" step="1" value="@percent" disabled="@(Busy || Asleep)" @onchange="OnBrightnessChanged" />
+                <input type="range" aria-label="Display brightness" min="5" max="100" step="1" value="@percent" disabled="@(Busy || Asleep)" @onchange="OnBrightnessChanged" />
                 <strong>@(percent)%</strong>
             </div>
         }
@@ -23,10 +23,10 @@
     <div class="setting-row">
         <div>
             <h3>Manual sleep</h3>
-            <p>@(Supported ? "Tap anywhere on the dark screen to wake." : "Backlight control is unavailable on this host.")</p>
+            <p>@(Supported ? "Use the power icon to sleep the display; tap anywhere to wake." : "Backlight control is unavailable on this host.")</p>
         </div>
 
-        <button class="core-button" disabled="@(!Supported || Busy)" @onclick="OnSleep">Sleep display</button>
+        <HubIcon Name="power" />
     </div>
 
     <div class="setting-row">
@@ -44,6 +44,5 @@
     [Parameter] public bool Busy { get; set; }
     [Parameter] public bool Asleep { get; set; }
 
-    [Parameter] public EventCallback OnSleep { get; set; }
     [Parameter] public EventCallback<ChangeEventArgs> OnBrightnessChanged { get; set; }
 }

@@ -1,23 +1,23 @@
 <section class="panel system-panel pi">
     <div class="section-heading">
-        <h2>Raspberry Pi</h2>
-        <span class="subtle">Live · 3-second refresh</span>
+        <h2><HubIcon Name="hub" /> Hub system</h2>
+        <span class="subtle">@Status.Hostname · @Status.Architecture</span>
     </div>
     <div class="metrics">
         <article class="metric">
-            <span>CPU temperature</span>
+            <span><HubIcon Name="temperature" /> CPU temperature</span>
             <strong>@UiFormat.Number(Status.Temperature, "°C")</strong>
         </article>
         <article class="metric">
-            <span>Available memory</span>
+            <span><HubIcon Name="memory" /> Available memory</span>
             <strong>@UiFormat.Number(Status.AvailableMemory, " GiB")</strong>
         </article>
         <article class="metric">
-            <span>Free storage</span>
+            <span><HubIcon Name="storage" /> Free storage</span>
             <strong>@UiFormat.Number(Status.FreeStorage, " GiB")</strong>
         </article>
         <article class="metric">
-            <span>System uptime</span>
+            <span><HubIcon Name="clock" /> System uptime</span>
             <strong>@UiFormat.Uptime(Status.Uptime)</strong>
         </article>
     </div>

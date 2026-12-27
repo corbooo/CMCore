@@ -3,30 +3,37 @@
 
 <PageTitle>CMCore Hub</PageTitle>
 
-<div class="dashboard">
+<div class="dashboard @(CurrentView == "windows" ? "windows" : "pi")">
     <header class="hub-header">
-        <div class="brand">
-            <h1 class="brand-title">
-                <img class="brand-logo" src="images/CMLogo.png" alt="" />
-                <span class="brand-core">Core</span>
-                <span class="brand-hub">Hub</span>
-            </h1>
-            <span class="host-name">@status.Hostname</span>
-        </div>
+        <a class="brand" href="/" aria-label="CMCore Hub overview">
+            <img class="brand-logo" src="images/CMLogo.png" alt="CM" />
+        </a>
+
+        @if (CurrentView != "system")
+        {
+            <a class="hub-summary" href="/?view=system" aria-label="View Raspberry Pi system metrics">
+                <span title="CPU temperature"><HubIcon Name="temperature" /> @UiFormat.Number(status.Temperature, "°C")</span>
+                <span title="Free memory"><HubIcon Name="memory" /> @UiFormat.Number(status.AvailableMemory, " GiB")</span>
+                <span class="summary-uptime" title="Uptime"><HubIcon Name="clock" /> @UiFormat.Uptime(status.Uptime)</span>
+            </a>
+        }
 
         <div class="header-actions">
-            <span class="online"><span class="status-dot"></span> Hub online</span>
-            <button class="core-button sleep-button" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
-                Sleep display
+            <span class="online" title="Hub online"><span class="status-dot"></span><span>Hub online</span></span>
+            <button class="core-button sleep-button" title="Sleep display" aria-label="Sleep display"
+                    disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
+                <HubIcon Name="power" />
             </button>
         </div>
     </header>
 
-    <nav class="navigation">
+    <nav class="navigation" aria-label="Hub navigation">
         @foreach (var item in Navigation)
         {
-            <a href="@item.Url" class="@(CurrentView == item.Id ? "active" : null)">
-                @item.Label
+            var active = CurrentView == item.Id || (CurrentView == "windows" && item.Id == "overview");
+            <a href="@item.Url" class="@(active ? "active" : null)" aria-current="@(active ? "location" : null)">
+                <HubIcon Name="@item.Icon" />
+                <span>@item.Label</span>
             </a>
         }
     </nav>
@@ -42,35 +49,24 @@
             case "windows":
                 <WindowsView Snapshot="@WindowsStatus.Snapshot" />
                 break;
-
             case "system":
                 <SystemView Status="@status" />
                 break;
-
             case "settings":
                 <SettingsView Supported="@Display.IsSupported"
                               Brightness="@Display.BrightnessPercent"
                               Busy="@displayBusy"
                               Asleep="@displayAsleep"
-                              OnSleep="SleepDisplay"
                               OnBrightnessChanged="ChangeBrightnessAsync" />
                 break;
-
             default:
-                <OverviewView ShowModes="@(CurrentView == "overview")" Availability="@WindowsStatus.Availability" />
+                <OverviewView Availability="@WindowsStatus.Availability" />
                 break;
         }
     </main>
-
-    <footer class="status-bar">
-        <div class="footer-metric"><span>CPU</span><strong>@UiFormat.Number(status.Temperature, "°C")</strong></div>
-        <div class="footer-metric"><span>Memory free</span><strong>@UiFormat.Number(status.AvailableMemory, " GiB")</strong></div>
-        <div class="footer-metric"><span>Uptime</span><strong>@UiFormat.Uptime(status.Uptime)</strong></div>
-        <span class="architecture">@status.Architecture</span>
-    </footer>
 </div>
 
 @if (displayAsleep)
 {
-    <button class="sleep-overlay" disabled="@displayBusy" @onclick="WakeDisplayAsync"></button>
+    <button class="sleep-overlay" aria-label="Wake display" disabled="@displayBusy" @onclick="WakeDisplayAsync"></button>
 }
