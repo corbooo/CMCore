@@ -101,6 +101,17 @@ trap - EXIT INT TERM HUP
 
 echo "Deployment successful. Backup: $backup"
 
+# Retain only the previous working deployment.
+for old_backup in "$root"/hub-linux-arm64.backup-*; do
+    [[ -d "$old_backup" && ! -L "$old_backup" && "$old_backup" != "$backup" ]] || continue
+
+    [[ "${old_backup##*/}" =~ ^hub-linux-arm64\.backup-[0-9]{8}-[0-9]{6}(-[0-9a-f]{32})?$ ]] || continue
+
+    rm -rf -- "$old_backup" ||
+        echo "Warning: Could not remove $old_backup" >&2
+done
+
+# Remove completed staging files.
 rm -- "$stage/activate.sh" &&
 rmdir -- "$stage" ||
 echo "Staging folder left at $stage"
