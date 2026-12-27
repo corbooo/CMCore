@@ -1,0 +1,19 @@
+<article class="metric openbench-metric">
+    <span>@Label</span>
+    <strong>@Value</strong>
+    @if (Progress is double percent)
+    {
+        <progress value="@percent" max="100"></progress>
+    }
+    @if (!string.IsNullOrWhiteSpace(Detail))
+    {
+        <span class="metric-detail">@Detail</span>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public double? Progress { get; set; }
+    [Parameter] public string? Detail { get; set; }
+}

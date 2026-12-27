@@ -2,55 +2,92 @@
 
 <section class="panel system-panel linux">
     <div class="section-heading">
-        <h2><HubIcon Name="linux" /> OpenBench</h2>
-        <a class="section-link" href="/"><HubIcon Name="back" /> Overview</a>
+        <h2><HubIcon Name="linux" /> @(Detailed ? "OpenBench details" : "OpenBench")</h2>
+        <a class="section-link" href="@(Detailed ? "/?view=openbench" : "/")">
+            <HubIcon Name="back" /> @(Detailed ? "OpenBench" : "Overview")
+        </a>
     </div>
 
-    <div class="windows-layout">
-        <article class="metric">
-            <span>Connection status</span>
-            <strong>@StatusText</strong>
-            <span>@StatusDetail</span>
-        </article>
+    <div class="windows-layout openbench-layout">
+        @if (Snapshot.Metrics is { } metrics)
+        {
+            <div class="metrics">
+                @if (Detailed)
+                {
+                    <OpenBenchMetric Label="CPU temperature" Value="@(UiFormat.Number(metrics.CpuTemperature, "°C"))" />
+                    <OpenBenchMetric Label="GPU temperature" Value="@(UiFormat.Number(metrics.Gpu?.Temperature, "°C"))" Detail="@(metrics.Gpu?.Name)" />
+                    <OpenBenchMetric Label="GPU memory" Value="@(UiFormat.Number(metrics.Gpu?.UsedMemory, " GiB"))" Progress="@GpuMemoryUsage(metrics.Gpu)" Detail="@TotalLabel(metrics.Gpu?.TotalMemory)" />
+                    <OpenBenchMetric Label="System uptime" Value="@UptimeLabel(metrics.UptimeSeconds)" />
+                }
+                else
+                {
+                    <OpenBenchMetric Label="CPU usage" Value="@(metrics.CpuUsage is null ? "Sampling…" : UiFormat.Number(metrics.CpuUsage, "%"))" Progress="@metrics.CpuUsage" Detail="@TemperatureLabel(metrics.CpuTemperature)" />
+                    <OpenBenchMetric Label="GPU usage" Value="@(UiFormat.Number(metrics.Gpu?.Usage, "%"))" Progress="@(metrics.Gpu?.Usage)" Detail="@TemperatureLabel(metrics.Gpu?.Temperature)" />
+                    <OpenBenchMetric Label="Memory usage" Value="@(UiFormat.Number(metrics.MemoryUsage, "%"))" Progress="@metrics.MemoryUsage" Detail="@FreeLabel(metrics.AvailableMemory, metrics.TotalMemory)" />
+                    <OpenBenchMetric Label="Root storage used" Value="@(UiFormat.Number(metrics.StorageUsage, "%"))" Progress="@metrics.StorageUsage" Detail="@FreeLabel(metrics.FreeStorage, metrics.TotalStorage)" />
+                }
+            </div>
+        }
+        else
+        {
+            <div class="metric empty-state">
+                <h3>@StatusText</h3>
+                <span>@StatusDetail</span>
+            </div>
+        }
 
-        <aside class="power-panel">
+        <aside class="power-panel openbench-power">
             <div class="section-heading">
                 <h3>Power</h3>
+                <span class="subtle">@StatusText</span>
             </div>
-            @if (confirmShutdown)
+            @if (confirmation is { } pending)
             {
-                <h3>Shut down OpenBench?</h3>
+                <h3>@pending OpenBench?</h3>
                 <p class="subtle">Make sure your work is saved.</p>
-                <button class="core-button power-action danger" disabled="@(!CanShutdown)" @onclick="ShutdownAsync">Confirm</button>
-                <button class="core-button" @onclick="() => confirmShutdown = false">Cancel</button>
+                <button class="core-button power-action danger" disabled="@(!CanExecute(pending))" @onclick="() => RunAsync(pending)">Confirm</button>
+                <button class="core-button" @onclick="() => confirmation = null">Cancel</button>
             }
             else
             {
                 <div class="power-actions">
-                    <button class="core-button power-action wake" disabled="@(!CanWake)" @onclick="WakeAsync">
-                        <HubIcon Name="power" /> Wake
-                    </button>
-                    <button class="core-button power-action danger" disabled="@(!CanShutdown)" @onclick="() => confirmShutdown = true">
-                        <HubIcon Name="power" /> Shutdown
-                    </button>
+                    @foreach (var item in Actions.Where(x => Detailed || x.Action != OpenBenchPowerAction.Restart))
+                    {
+                        <button class="core-button power-action @item.Style" disabled="@(!CanExecute(item.Action))"
+                                @onclick="() => SelectAsync(item.Action)">
+                            <HubIcon Name="@item.Icon" /> @item.Action
+                        </button>
+                    }
                 </div>
             }
             @if (busy) { <p class="subtle" role="status">Sending request...</p> }
             else if (message is not null) { <p class="subtle" role="status">@message</p> }
+            @if (!Detailed)
+            {
+                <a class="section-link details-link" href="/?view=openbench-details">Details &amp; controls <HubIcon Name="chevron" /></a>
+            }
         </aside>
     </div>
 </section>
 
 @code {
     [Parameter, EditorRequired] public OpenBenchSnapshot Snapshot { get; set; } = new(DeviceAvailability.Checking);
+    [Parameter] public bool Detailed { get; set; }
 
-    private bool busy, confirmShutdown;
+    private static readonly (OpenBenchPowerAction Action, string Icon, string Style)[] Actions =
+    [
+        (OpenBenchPowerAction.Wake, "power", "wake"),
+        (OpenBenchPowerAction.Sleep, "night", "sleep"),
+        (OpenBenchPowerAction.Shutdown, "power", "danger"),
+        (OpenBenchPowerAction.Restart, "restart", "restart")
+    ];
+
+    private bool busy;
+    private OpenBenchPowerAction? confirmation;
     private string? message;
     private long nextActionAt;
 
-    private bool Ready => !busy && Environment.TickCount64 >= nextActionAt;
-    private bool CanWake => Ready && Snapshot.Availability == DeviceAvailability.Unreachable;
-    private bool CanShutdown => Ready && Snapshot.SshReady;
+    private bool CanExecute(OpenBenchPowerAction action) => !busy && Environment.TickCount64 >= nextActionAt && (action == OpenBenchPowerAction.Wake ? Snapshot.Availability == DeviceAvailability.Unreachable : Snapshot.SshReady);
 
     private string StatusText => Snapshot.Availability switch
     {
@@ -62,30 +99,45 @@
 
     private string StatusDetail => Snapshot.Availability switch
     {
-        DeviceAvailability.Reachable => Snapshot.SshReady ? "SSH control ready." : "Host responds on port 22, but SSH authentication or command execution failed.",
-        DeviceAvailability.Unreachable => "SSH port is not reachable. The PC may be off or disconnected.",
+        DeviceAvailability.Reachable => Snapshot.SshReady ? "Hardware metrics unavailable." : "Host responds on port 22, but SSH control is unavailable.",
+        DeviceAvailability.Unreachable => "The PC may be off, asleep or disconnected.",
         DeviceAvailability.NotConfigured => "OpenBench host is missing from settings.",
         _ => "Checking the OpenBench connection."
     };
 
-    private async Task WakeAsync()
+    private static string? TemperatureLabel(double? value) => value.HasValue ? UiFormat.Number(value, "°C") : null;
+
+    private static string? TotalLabel(double? total) => total.HasValue ? $"of {UiFormat.Number(total, " GiB")}" : null;
+
+    private static string? FreeLabel(double? free, double? total) => free.HasValue && total.HasValue
+        ? $"{UiFormat.Number(free, " GiB")} free" : null;
+
+    private static string UptimeLabel(double? seconds) => seconds is double value
+        ? UiFormat.Uptime(TimeSpan.FromSeconds(value)) : "N/A";
+
+    private static double? GpuMemoryUsage(OpenBenchGpuMetrics? gpu) => gpu is { TotalMemory: > 0, UsedMemory: >= 0 } ? Math.Clamp(100 * gpu.UsedMemory.GetValueOrDefault() / gpu.TotalMemory.GetValueOrDefault(), 0, 100) : null;
+
+    private async Task SelectAsync(OpenBenchPowerAction action)
     {
-        if (!CanWake) return;
-        await RunAsync(OpenBench.WakeAsync, "Wake packet sent.", "Wake packet not sent.");
+        if (!CanExecute(action)) return;
+        message = null;
+        if (action is OpenBenchPowerAction.Shutdown or OpenBenchPowerAction.Restart) confirmation = action;
+        else await RunAsync(action);
     }
 
-    private async Task ShutdownAsync()
+    private async Task RunAsync(OpenBenchPowerAction action)
     {
-        if (!CanShutdown) return;
-        confirmShutdown = false;
-        await RunAsync(OpenBench.ShutdownAsync, "Shutdown request accepted.", "No confirmation. Check OpenBench status.");
-    }
-
-    private async Task RunAsync(Func<Task<bool>> action, string success, string failure)
-    {
+        if (!CanExecute(action)) return;
+        confirmation = null;
         busy = true;
         message = null;
-        try { message = await action() ? success : failure; }
+        try
+        {
+            var accepted = await OpenBench.ExecuteAsync(action);
+            message = action == OpenBenchPowerAction.Wake
+                ? accepted ? "Wake packet sent." : "Wake packet not sent."
+                : accepted ? $"{action} request accepted." : "No confirmation. Check status and permissions.";
+        }
         finally
         {
             nextActionAt = Environment.TickCount64 + 5000;
@@ -93,8 +145,5 @@
         }
     }
 
-    protected override void OnParametersSet()
-    {
-        if (!Snapshot.SshReady) confirmShutdown = false;
-    }
+    protected override void OnParametersSet() { if (!Snapshot.SshReady) confirmation = null; }
 }

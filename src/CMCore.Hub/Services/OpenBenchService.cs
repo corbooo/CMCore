@@ -1,8 +1,11 @@
 using System.Net.Sockets;
+using CMCore.Hub.Models;
 
 namespace CMCore.Hub.Services;
 
-public sealed record OpenBenchSnapshot(DeviceAvailability Availability, bool SshReady = false);
+public enum OpenBenchPowerAction { Wake, Sleep, Restart, Shutdown }
+
+public sealed record OpenBenchSnapshot(DeviceAvailability Availability, bool SshReady = false, OpenBenchMetrics? Metrics = null);
 
 public sealed class OpenBenchService(IConfiguration configuration, SshCommandService ssh, WakeOnLanService wakeOnLan) : BackgroundService
 {
@@ -10,6 +13,7 @@ public sealed class OpenBenchService(IConfiguration configuration, SshCommandSer
     private readonly string user = configuration["Devices:OpenBench:User"] ?? "cmcore";
     private readonly string identityFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh", "cmcore_openbench");
 
+    private readonly OpenBenchProbe probe = new();
     private volatile OpenBenchSnapshot snapshot = new(DeviceAvailability.Checking);
     public OpenBenchSnapshot Snapshot => snapshot;
 
@@ -17,21 +21,24 @@ public sealed class OpenBenchService(IConfiguration configuration, SshCommandSer
     private long fastRefreshUntil;
     private int actionInProgress;
 
-    public async Task<bool> WakeAsync()
+    public async Task<bool> ExecuteAsync(OpenBenchPowerAction action)
     {
-        if (Snapshot.Availability != DeviceAvailability.Unreachable ||
-            Interlocked.CompareExchange(ref actionInProgress, 1, 0) != 0) return false;
+        var wake = action == OpenBenchPowerAction.Wake;
+        if ((wake ? Snapshot.Availability != DeviceAvailability.Unreachable : !Snapshot.SshReady || string.IsNullOrWhiteSpace(host)) || Interlocked.CompareExchange(ref actionInProgress, 1, 0) != 0) return false;
 
-        try { return await wakeOnLan.WakeAsync("OpenBench"); }
-        finally { CompleteAction(); }
-    }
+        try
+        {
+            if (wake) return await wakeOnLan.WakeAsync("OpenBench");
 
-    public async Task<bool> ShutdownAsync()
-    {
-        if (string.IsNullOrWhiteSpace(host) || !Snapshot.SshReady ||
-            Interlocked.CompareExchange(ref actionInProgress, 1, 0) != 0) return false;
-
-        try { return await ssh.RunAsync(host, user, identityFile, "sudo -n /usr/bin/systemctl poweroff", CancellationToken.None) is not null; }
+            var command = action switch
+            {
+                OpenBenchPowerAction.Sleep => "sudo -n /usr/bin/systemctl suspend",
+                OpenBenchPowerAction.Restart => "sudo -n /usr/bin/systemctl reboot",
+                OpenBenchPowerAction.Shutdown => "sudo -n /usr/bin/systemctl poweroff",
+                _ => throw new ArgumentOutOfRangeException(nameof(action))
+            };
+            return await ssh.RunAsync(host!, user, identityFile, command, CancellationToken.None) is not null;
+        }
         finally { CompleteAction(); }
     }
 
@@ -54,16 +61,19 @@ public sealed class OpenBenchService(IConfiguration configuration, SshCommandSer
         {
             while (!stoppingToken.IsCancellationRequested)
             {
-                var authenticated = await ssh.RunAsync(host, user, identityFile, "true", stoppingToken) is not null;
-                if (authenticated) snapshot = new(DeviceAvailability.Reachable, true);
+                var command = OpenBenchProbe.Command.Replace("\r\n", "\n");
+                var output = await ssh.RunAsync(host, user, identityFile, command, stoppingToken);
+                if (output is not null) snapshot = new(DeviceAvailability.Reachable, true, probe.Parse(output));
                 else
                 {
+                    // Optional telemetry failure must not disable otherwise working SSH power controls.
+                    probe.Reset();
                     var reachable = await CanReachSshAsync(host, stoppingToken);
-                    snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable);
+                    var authenticated = reachable && await ssh.RunAsync(host, user, identityFile, "true", stoppingToken) is not null;
+                    snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable, authenticated);
                 }
 
-                var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3 :
-                    snapshot.Availability == DeviceAvailability.Unreachable ? 30 : 15;
+                var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3 : snapshot.Availability == DeviceAvailability.Unreachable ? 30 : 15;
 
                 await refresh.WaitAsync(TimeSpan.FromSeconds(interval), stoppingToken);
             }

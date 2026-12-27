@@ -20,6 +20,7 @@ public partial class Home : IAsyncDisposable
         "settings" => "settings",
         "windows" => "windows",
         "openbench" => "openbench",
+        "openbench-details" => "openbench-details",
         _ => "overview"
     };
 

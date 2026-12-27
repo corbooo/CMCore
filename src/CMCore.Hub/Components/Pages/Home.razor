@@ -3,7 +3,7 @@
 
 <PageTitle>CMCore Hub</PageTitle>
 
-<div class="dashboard @(CurrentView == "windows" ? "windows" : CurrentView == "openbench" ? "linux" : "pi")">
+<div class="dashboard @(CurrentView == "windows" ? "windows" : (CurrentView == "openbench" || CurrentView == "openbench-details") ? "linux" : "pi")">
     <header class="hub-header">
         <a class="brand" href="/">
             <img class="brand-logo" src="images/CMLogo.png" alt="CM" />
@@ -20,8 +20,7 @@
 
         <div class="header-actions">
             <span class="online" title="Hub online"><span class="status-dot"></span><span>Hub online</span></span>
-            <button class="core-button sleep-button" title="Sleep display"
-                    disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
+            <button class="core-button sleep-button" title="Sleep display" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
                 <HubIcon Name="power" />
             </button>
         </div>
@@ -30,7 +29,7 @@
     <nav class="navigation">
         @foreach (var item in Navigation)
         {
-            var active = CurrentView == item.Id || ((CurrentView == "windows" || CurrentView == "openbench") && item.Id == "overview");
+            var active = CurrentView == item.Id || ((CurrentView == "windows" || CurrentView == "openbench" || CurrentView == "openbench-details") && item.Id == "overview");
             <a href="@item.Url" class="@(active ? "active" : null)" >
                 <HubIcon Name="@item.Icon" />
                 <span>@item.Label</span>
@@ -50,17 +49,14 @@
                 <WindowsView Snapshot="@WindowsStatus.Snapshot" />
                 break;
             case "openbench":
-                <OpenBenchView Snapshot="@OpenBench.Snapshot" />
+            case "openbench-details":
+                <OpenBenchView @key="CurrentView" Snapshot="@OpenBench.Snapshot" Detailed="@(CurrentView == "openbench-details")" />
                 break;
             case "system":
                 <SystemView Status="@status" />
                 break;
             case "settings":
-                <SettingsView Supported="@Display.IsSupported"
-                              Brightness="@Display.BrightnessPercent"
-                              Busy="@displayBusy"
-                              Asleep="@displayAsleep"
-                              OnBrightnessChanged="ChangeBrightnessAsync" />
+                <SettingsView Supported="@Display.IsSupported" Brightness="@Display.BrightnessPercent" Busy="@displayBusy" Asleep="@displayAsleep" OnBrightnessChanged="ChangeBrightnessAsync" />
                 break;
             default:
                 <OverviewView Availability="@WindowsStatus.Availability" OpenBenchSnapshot="@OpenBench.Snapshot" />

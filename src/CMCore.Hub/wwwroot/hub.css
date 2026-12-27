@@ -226,6 +226,12 @@ h3 { font-size: 18px; }
     min-height: 0;
 }
 
+.openbench-layout .metric { padding: 12px; gap: 6px; }
+.openbench-metric span { font-size: 14px; }
+.openbench-metric strong { font-size: clamp(22px, 3.5vw, 32px); }
+.openbench-metric .metric-detail { font-size: 12px; overflow-wrap: anywhere; }
+.openbench-power .details-link { margin-top: auto; justify-content: space-between; }
+
 .metric progress {
     width: 100%;
     height: 6px;
@@ -350,4 +356,36 @@ h3 { font-size: 18px; }
 @media (prefers-reduced-motion: reduce) {
     .device-card, .metric progress::-webkit-progress-value { transition: none; }
     .device-card[href]:active, .navigation a:active { transform: none; }
+}
+
+@media (orientation: landscape) and (max-height: 650px) {
+    .openbench-power {
+        padding: 10px;
+        gap: 6px;
+    }
+
+    .openbench-power .section-heading {
+        min-height: 20px;
+        gap: 4px;
+    }
+
+    .openbench-power .power-action {
+        min-height: 52px;
+        padding: 5px;
+        gap: 3px;
+    }
+
+    .openbench-power .power-action .hub-icon {
+        width: 21px;
+        height: 21px;
+    }
+
+    .openbench-power .details-link {
+        min-height: 30px;
+    }
+
+    .openbench-power p {
+        font-size: 12px;
+        line-height: 1.2;
+    }
 }
