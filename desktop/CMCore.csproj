@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <ApplicationIcon>Assets\CMCore.ico</ApplicationIcon>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+
+    <Version>1.0.0</Version>
+    <Product>CM Core</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+      <None Update="RemoteDesktop\OpenBench.rdp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+      <Resource Include="Assets\CMLogo.png" />
+      <Resource Include="Assets\CMCore.ico" />
+      <EmbeddedResource Include="Services\OpenBench\Scripts\hardware.py" LogicalName="CMCore.OpenBench.hardware.py" />
+  </ItemGroup>
+  
+</Project>
