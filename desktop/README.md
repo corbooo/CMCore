@@ -9,7 +9,7 @@ Built in C# with .NET 10 and WPF, the project emphasizes a consistent interface,
 
 Use Start all on the touchscreen or phone. On Windows, choose **Home → Mirror Desktop** when OpenBench is ready. Start your player, disconnect the mirror when finished and control playback under OpenBench. Save work and disconnect remote sessions before Sleep All.
 
-**Hub** shows the Pi service, screen, CPU temperature, free RAM, disk and uptime. Wake display and Sleep display affect only the backlight. Follow [Pi key setup](https://github.com/corbooo/cm-core-hub/blob/main/deploy/pi-clients.md) in the Hub project and verify `ssh -o BatchMode=yes cmcore-pi status` first. The OpenBench alias stays separate.
+**Hub** shows the Pi service, screen, CPU temperature, free RAM, disk and uptime. Wake display and Sleep display affect only the backlight. Follow [Pi key setup](../hub/deploy/pi-clients.md) in the Hub project and verify `ssh -o BatchMode=yes cmcore-pi status` first. The OpenBench alias stays separate.
 
 Under Hub, **Open SSH Terminal** launches Windows OpenSSH with your personal `cm-pi` alias. Check `ssh cm-pi` in PowerShell first. **Mirror Desktop** opens TigerVNC Viewer on the hostname or IPv4 returned by `ssh -G cm-pi`. Enable VNC in Raspberry Pi OS with `sudo raspi-config` → Interface Options → VNC. Keep it on a trusted LAN. The viewer uses its own authentication and shows the current desktop, including the kiosk. Close the viewer to disconnect. If the viewer is outside Program Files/TigerVNC, select its executable when prompted.
 
@@ -85,8 +85,8 @@ Optional integrations require additional device-side setup:
 Clone and build the repository:
 
 ```powershell
-git clone https://github.com/corbooo/cm-core.git
-cd cm-core
+git clone https://github.com/corbooo/CMCore.git
+cd CMCore/desktop
 dotnet build -c Release
 ```
 

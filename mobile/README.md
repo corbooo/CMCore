@@ -1,12 +1,12 @@
 # CM Core Mobile
 
-A native Android companion to [CM Core for Windows](https://github.com/corbooo/cm-core), built for managing a workstation setup from a phone. CM Core communicates directly with devices on the local network; there is no cloud backend, user account service, or continuous background scanning.
+A native Android companion to [CM Core for Windows](../desktop), built for managing a workstation setup from a phone. CM Core communicates directly with devices on the local network; there is no cloud backend, user account service, or continuous background scanning.
 
 ## Daily workflow
 
 Use **Start all** once, then Mirror Desktop from Windows. Use **Sleep All** after saving work on Ubuntu. The Pi stays on. Avoid sending a second TV toggle from the touchscreen during a transition.
 
-Open **Raspberry Pi → Hub status & display**. Follow [Pi key setup](https://github.com/corbooo/cm-core-hub/blob/main/deploy/pi-clients.md) using the phone's existing public key. Enter the reserved Pi IPv4, username and verified ED25519 SHA256 fingerprint. Only verified connection settings are saved. The app reads status on opening the page and on demand. Display sleep leaves the Pi running.
+Open **Raspberry Pi → Hub status & display**. Follow [Pi key setup](../hub/deploy/pi-clients.md) using the phone's existing public key. Enter the reserved Pi IPv4, username and verified ED25519 SHA256 fingerprint. Only verified connection settings are saved. The app reads status on opening the page and on demand. Display sleep leaves the Pi running.
 
 To change the dashboard, edit MainPage.xaml and its code-behind. HubPage owns Pi controls, SshService verifies the host, and App.xaml holds the shared palette. Keep Pi commands separate from the group actions. Test home Wi-Fi, an incorrect pin, an offline Pi and screen wake before releasing. Keep your original signing identity.
 
