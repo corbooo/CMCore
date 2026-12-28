@@ -1,37 +1,51 @@
+@using CMCore.Hub.Infrastructure.Preferences
+@inject RefreshPreferences Preferences
+
 <section class="panel settings-panel">
-    <div class="setting-row">
-        <div>
-            <h3>Brightness</h3>
-        </div>
-
-        @if (Supported && Brightness is int percent)
-        {
-            <div class="brightness-control">
-                <input type="range" min="5" max="100" step="1" value="@percent" disabled="@(Busy || Asleep)" @onchange="OnBrightnessChanged" />
-                <strong>@(percent)%</strong>
+    <div class="settings-layout">
+        <section class="settings-card">
+            <h2><HubIcon Name="settings" /> Display</h2>
+            <div class="setting-block">
+                <h3>Brightness</h3>
+                @if (Supported && Brightness is int percent)
+                {
+                    <div class="brightness-control">
+                        <input type="range" min="5" max="100" step="1" value="@percent" disabled="@(Busy || Asleep)" @onchange="OnBrightnessChanged" />
+                        <strong>@(percent)%</strong>
+                    </div>
+                }
+                else { <span class="subtle">Unavailable</span> }
             </div>
-        }
-        else
-        {
-            <span class="subtle">Unavailable</span>
-        }
-    </div>
+            <div class="setting-block">
+                <h3>Display sleep</h3>
+                <p>Tap the top-right power icon to sleep, then tap the screen to wake.</p>
+            </div>
+            <div class="setting-block">
+                <h3>Automatic sleep</h3>
+                <p>Managed by Raspberry Pi OS.</p>
+            </div>
+            <div class="setting-block">
+                <h3>Backlight</h3>
+                <p>@(Supported ? "Available" : "Unavailable on this host")</p>
+            </div>
+        </section>
 
-    <div class="setting-row">
-        <div>
-            <h3>Manual sleep</h3>
-            <p>@(Supported ? "Use the power icon to sleep the display; tap anywhere to wake." : "Backlight control is unavailable on this host.")</p>
-        </div>
-
-        <HubIcon Name="power" />
-    </div>
-
-    <div class="setting-row">
-        <div>
-            <h3>Automatic sleep</h3>
-            <p>Inactivity timeout is managed by Raspberry Pi OS.</p>
-        </div>
-        <span class="subtle">System managed</span>
+        <section class="settings-card refresh-card">
+            <h2><HubIcon Name="restart" /> Refresh rates</h2>
+            <div class="refresh-options">
+                @foreach (var entry in Targets)
+                {
+                    <label class="refresh-row @entry.Theme">
+                        <span><HubIcon Name="@entry.Icon" /> @entry.Label</span>
+                        <select @key="(entry.Target, revision)" value="@Preferences.Seconds(entry.Target)" @onchange="args => SetInterval(entry.Target, args)">
+                            @foreach (var seconds in RefreshPreferences.Intervals) { <option value="@seconds">@(seconds == 0 ? "Never" : $"{seconds} s")</option> }
+                        </select>
+                    </label>
+                }
+            </div>
+            <p class="subtle" role="status">@(message ?? "Power commands trigger faster checks. Offline checks may take longer.")</p>
+            <button class="core-button refresh-now" @onclick="RefreshNow"><HubIcon Name="restart" /> Refresh devices now</button>
+        </section>
     </div>
 </section>
 
@@ -40,6 +54,36 @@
     [Parameter] public int? Brightness { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public bool Asleep { get; set; }
-
     [Parameter] public EventCallback<ChangeEventArgs> OnBrightnessChanged { get; set; }
+
+    private static readonly (RefreshTarget Target, string Label, string Icon, string Theme)[] Targets =
+    [
+        (RefreshTarget.Windows, "Windows", "windows", "windows"),
+        (RefreshTarget.OpenBench, "OpenBench", "linux", "linux"),
+        (RefreshTarget.Tv, "Samsung TV", "tv", "tv"),
+        (RefreshTarget.Hub, "Hub", "hub", "pi"),
+        (RefreshTarget.Media, "Media (when open)", "media", "linux")
+    ];
+
+    private string? message;
+    private int revision;
+
+    private void SetInterval(RefreshTarget target, ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var seconds) && Preferences.TrySet(target, seconds))
+            message = null;
+        else
+        {
+            message = "Unable to save refresh rate.";
+            revision++;
+        }
+    }
+
+    private void RefreshNow()
+    {
+        Preferences.RequestRefresh(RefreshTarget.Windows);
+        Preferences.RequestRefresh(RefreshTarget.OpenBench);
+        Preferences.RequestRefresh(RefreshTarget.Tv);
+        message = "Device refresh requested.";
+    }
 }

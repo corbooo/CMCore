@@ -5,13 +5,32 @@
         @if (Detailed)
         {
             <section class="power-panel tv-pad">
-                <div class="tv-direction">
-                    <button class="core-button tv-up" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_UP", "Up")'>↑</button>
-                    <button class="core-button tv-left" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_LEFT", "Left")'>←</button>
-                    <button class="core-button tv-enter" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_ENTER", "OK")'>OK</button>
-                    <button class="core-button tv-right" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_RIGHT", "Right")'>→</button>
-                    <button class="core-button tv-down" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_DOWN", "Down")'>↓</button>
-                </div>
+                @if (pendingVolume is int target)
+                {
+                    <h3>Increase volume to @target?</h3>
+                    <div class="tv-confirm">
+                        <button class="core-button power-action danger" disabled="@(!CanVolume)" @onclick="ConfirmVolumeAsync">Confirm</button>
+                        <button class="core-button" disabled="@busy" @onclick="CancelVolume">Cancel</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="tv-direction">
+                        <button class="core-button tv-up" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_UP", "Up")'>↑</button>
+                        <button class="core-button tv-left" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_LEFT", "Left")'>←</button>
+                        <button class="core-button tv-enter" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_ENTER", "OK")'>OK</button>
+                        <button class="core-button tv-right" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_RIGHT", "Right")'>→</button>
+                        <button class="core-button tv-down" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_DOWN", "Down")'>↓</button>
+                    </div>
+                    <div class="remote-volume">
+                        <div class="remote-volume-label">Volume <strong>@(Snapshot.Volume?.ToString() ?? "—")</strong></div>
+                        <div class="tv-volume-buttons">
+                            <button class="core-button" disabled="@(!CanVolume)" @onclick="() => VolumeAsync(-1, true)">−</button>
+                            <button class="core-button" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_MUTE", "Mute")'><HubIcon Name="mute" /> Mute</button>
+                            <button class="core-button" disabled="@(!CanVolume)" @onclick="() => VolumeAsync(1, true)">+</button>
+                        </div>
+                    </div>
+                }
             </section>
         }
         else
@@ -53,8 +72,7 @@
                     @foreach (var key in NavigationKeys) { <button class="core-button" disabled="@(!CanKey)" @onclick="() => KeyAsync(key.Key, key.Label)">@key.Label</button> }
                 </div>
             }
-            @if (!Snapshot.Paired) { <span class="subtle">Not paired</span> }
-            @if (Detailed || !Snapshot.Paired) { <button class="core-button" disabled="@(!CanPair)" @onclick="PairAsync">@(Snapshot.Paired ? "Pair again" : "Pair TV")</button> }
+            @if (!Detailed || !Snapshot.Paired) { <button class="core-button" disabled="@(!CanPair)" @onclick="PairAsync">@(Snapshot.Paired ? "Pair again" : "Pair TV")</button> }
             @if (message is not null) { <p class="subtle" role="status">@message</p> }
         </aside>
     </div>
@@ -67,7 +85,8 @@
     private static readonly (string Label, string Key)[] NavigationKeys =
     [
         ("Home", "KEY_HOME"), ("Back", "KEY_RETURN"), ("Source", "KEY_SOURCE"),
-        ("TV", "KEY_TV"), ("Ch −", "KEY_CHDOWN"), ("Ch +", "KEY_CHUP")
+        ("TV", "KEY_TV"), ("Ch −", "KEY_CHDOWN"), ("Ch +", "KEY_CHUP"),
+        ("Guide", "KEY_GUIDE"), ("Menu", "KEY_MENU"), ("Exit", "KEY_EXIT")
     ];
 
     private bool busy, volumeEdited;
@@ -81,7 +100,7 @@
     private bool CanWake => !busy && Snapshot.Availability == DeviceAvailability.Unreachable;
     private string StatusText => Snapshot.Availability switch
     {
-        DeviceAvailability.Reachable => "Reachable",
+        DeviceAvailability.Reachable => Snapshot.Paired ? "Reachable" : "Not paired",
         DeviceAvailability.Unreachable => "Unreachable",
         DeviceAvailability.NotConfigured => "Configure host",
         _ => "Checking..."

@@ -1,4 +1,6 @@
 @implements IAsyncDisposable
+@using CMCore.Hub.Infrastructure.Preferences
+@inject RefreshPreferences Preferences
 @inject OpenBenchMediaService Media
 
 <section class="panel system-panel linux">
@@ -61,10 +63,9 @@
 
     private async Task PollAsync()
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
         try
         {
-            do
+            while (!cancellation.IsCancellationRequested)
             {
                 await InvokeAsync(async () =>
                 {
@@ -78,7 +79,9 @@
                     finally { refreshing = false; }
                     if (!disposed) StateHasChanged();
                 });
-            } while (await timer.WaitForNextTickAsync(cancellation.Token));
+                var seconds = Preferences.Seconds(RefreshTarget.Media);
+                await Task.Delay(seconds == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(seconds), cancellation.Token);
+            }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
     }

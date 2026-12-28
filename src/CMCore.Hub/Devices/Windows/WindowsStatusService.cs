@@ -1,3 +1,4 @@
+using CMCore.Hub.Infrastructure.Preferences;
 using CMCore.Hub.Devices.Common;
 using CMCore.Hub.Infrastructure.Networking;
 using System.Net.Sockets;
@@ -7,7 +8,7 @@ namespace CMCore.Hub.Devices.Windows;
 
 public sealed record WindowsSnapshot(DeviceAvailability Availability, WindowsMetrics? Metrics = null);
 
-public sealed class WindowsStatusService(IConfiguration configuration, SshCommandService ssh) : BackgroundService
+public sealed class WindowsStatusService(IConfiguration configuration, SshCommandService ssh, RefreshPreferences preferences) : BackgroundService
 {
     private readonly string? host = configuration["Devices:Windows:Host"];
     private readonly string user = configuration["Devices:Windows:User"] ?? "cmcore";
@@ -20,14 +21,13 @@ public sealed class WindowsStatusService(IConfiguration configuration, SshComman
     public WindowsSnapshot Snapshot => snapshot;
     public DeviceAvailability Availability => Snapshot.Availability;
 
-    private readonly SemaphoreSlim refresh = new(0, 1);
     private long fastRefreshUntil;
 
     public void RequestRefresh()
     {
         Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 45000);
 
-        lock (refresh) { if (refresh.CurrentCount == 0) refresh.Release(); }
+        preferences.RequestRefresh(RefreshTarget.Windows);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -51,9 +51,14 @@ public sealed class WindowsStatusService(IConfiguration configuration, SshComman
                     snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable);
                 }
 
-                var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3 : snapshot.Availability == DeviceAvailability.Unreachable ? 60 : 15;
+                var seconds = preferences.Seconds(RefreshTarget.Windows);
+                var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3
+                    : seconds == 0 ? 0
+                    : snapshot.Availability == DeviceAvailability.Unreachable
+                        ? Math.Max(60, seconds)
+                        : seconds;
 
-                await refresh.WaitAsync(TimeSpan.FromSeconds(interval), stoppingToken);
+                await preferences.WaitAsync(RefreshTarget.Windows, interval, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }

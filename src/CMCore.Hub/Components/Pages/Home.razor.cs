@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Components;
+using CMCore.Hub.Infrastructure.Preferences;
+using CMCore.Hub.Devices.Common;
 using CMCore.Hub.Devices.Windows;
 using CMCore.Hub.Devices.OpenBench;
 using CMCore.Hub.Devices.LocalHub;
@@ -8,6 +10,8 @@ namespace CMCore.Hub.Components.Pages;
 
 public partial class Home : IAsyncDisposable
 {
+    [Inject] private DeviceGroupPowerService GroupPower { get; set; } = default!;
+    [Inject] private RefreshPreferences Preferences { get; set; } = default!;
     [Inject] private HostStatusService HostService { get; set; } = default!;
     [Inject] private DisplayService Display { get; set; } = default!;
     [Inject] private WindowsStatusService WindowsStatus { get; set; } = default!;
@@ -51,7 +55,7 @@ public partial class Home : IAsyncDisposable
         "openbench" => "OpenBench",
         "tv" => "Samsung TV",
         "system" => "Hub system",
-        "settings" => "Display settings",
+        "settings" => "Settings",
         _ => "Home"
     };
 
@@ -59,7 +63,7 @@ public partial class Home : IAsyncDisposable
     [
         ("home", "Home", "/", "home", "pi"),
         ("windows", "Windows", "/?view=windows", "windows", "windows"),
-        ("openbench", "OpenBench", "/?view=openbench", "linux", "linux"),
+        ("openbench", "Bench", "/?view=openbench", "linux", "linux"),
         ("tv", "TV", "/?view=tv", "tv", "tv"),
         ("system", "Hub", "/?view=system", "hub", "pi"),
         ("settings", "Settings", "/?view=settings", "settings", "pi")
@@ -79,15 +83,31 @@ public partial class Home : IAsyncDisposable
     ];
 
     private HostStatus status = default!;
+    private long hostSampleAt;
     private readonly CancellationTokenSource cancellation = new();
     private Task? refreshTask;
 
     private bool displayBusy, displayAsleep, sleepPending;
     private string? displayError;
+    private bool groupBusy, confirmSleep;
+    private string? groupMessage;
+
+    protected override void OnParametersSet() { if (CurrentView != "home") confirmSleep = false; }
+
+    private async Task RunGroupAsync(bool start)
+    {
+        if (groupBusy) return;
+        confirmSleep = false;
+        groupBusy = true;
+        groupMessage = null;
+        try { groupMessage = await GroupPower.ExecuteAsync(start); }
+        finally { groupBusy = false; }
+    }
 
     protected override void OnInitialized()
     {
         status = HostService.GetStatus();
+        hostSampleAt = Environment.TickCount64;
         displayAsleep = Display.IsSleeping;
     }
 
@@ -162,7 +182,12 @@ public partial class Home : IAsyncDisposable
             {
                 await InvokeAsync(() =>
                 {
-                    status = HostService.GetStatus();
+                    var seconds = Preferences.Seconds(RefreshTarget.Hub);
+                    if (seconds > 0 && Environment.TickCount64 - hostSampleAt >= seconds * 1000L)
+                    {
+                        status = HostService.GetStatus();
+                        hostSampleAt = Environment.TickCount64;
+                    }
                     StateHasChanged();
                 });
             }

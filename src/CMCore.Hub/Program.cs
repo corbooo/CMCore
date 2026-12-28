@@ -1,15 +1,19 @@
 using CMCore.Hub.Components;
+using CMCore.Hub.Devices.Common;
 using CMCore.Hub.Devices.Windows;
 using CMCore.Hub.Devices.OpenBench;
 using CMCore.Hub.Devices.LocalHub;
 using CMCore.Hub.Devices.SamsungTv;
 using CMCore.Hub.Infrastructure.Networking;
+using CMCore.Hub.Infrastructure.Preferences;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+builder.Services.AddSingleton<RefreshPreferences>();
+builder.Services.AddSingleton<DeviceGroupPowerService>();
 builder.Services.AddSingleton<HostStatusService>();
 builder.Services.AddSingleton<DisplayService>();
 builder.Services.AddSingleton<SshCommandService>();

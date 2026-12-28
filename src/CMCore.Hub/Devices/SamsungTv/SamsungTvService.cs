@@ -1,3 +1,4 @@
+using CMCore.Hub.Infrastructure.Preferences;
 using System.Net.Sockets;
 using CMCore.Hub.Devices.Common;
 using CMCore.Hub.Infrastructure.Networking;
@@ -7,12 +8,12 @@ namespace CMCore.Hub.Devices.SamsungTv;
 public sealed record SamsungTvSnapshot(DeviceAvailability Availability, int? Volume = null, bool Paired = false);
 public sealed record TvVolumeChange(int Current, int Requested, bool NeedsConfirmation);
 
-public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient remote, TvVolumeClient volume, WakeOnLanService wakeOnLan, ILogger<SamsungTvService> logger) : BackgroundService
+public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient remote, TvVolumeClient volume, WakeOnLanService wakeOnLan, ILogger<SamsungTvService> logger, RefreshPreferences preferences) : BackgroundService
 {
     private volatile SamsungTvSnapshot snapshot = new(DeviceAvailability.Checking);
     public SamsungTvSnapshot Snapshot => snapshot;
     private readonly SemaphoreSlim operation = new(1, 1);
-    private readonly SemaphoreSlim refresh = new(0, 1);
+    private long fastRefreshUntil;
 
     public async Task<bool> WakeAsync()
     {
@@ -27,7 +28,11 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
             }
             return sent;
         }
-        finally { CompleteOperation(); }
+        finally
+        {
+            Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 30000);
+            CompleteOperation();
+        }
     }
 
     public async Task PairAsync()
@@ -45,7 +50,12 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
     {
         await operation.WaitAsync();
         try { await remote.SendKeyAsync(key); }
-        finally { CompleteOperation(); }
+        finally
+        {
+            if (key is "KEY_POWER" or "KEY_POWEROFF")
+                Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 30000);
+            CompleteOperation();
+        }
     }
 
     public async Task<TvVolumeChange> ChangeVolumeAsync(int value, bool relative, bool confirmed = false)
@@ -55,7 +65,7 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
         {
             var current = await volume.GetAsync();
             var desired = Math.Clamp(relative ? current + value : value, 0, 100);
-            if (!confirmed && desired > options.SafeVolumeLimit && desired > current) return new(current, desired, true);
+            if (!relative && !confirmed &&desired > options.SafeVolumeLimit && desired > current) { return new(current, desired, true); }
 
             if (desired != current) await volume.SetAsync(desired);
             var actual = await volume.GetAsync();
@@ -68,7 +78,7 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
     private void CompleteOperation()
     {
         operation.Release();
-        lock (refresh) { if (refresh.CurrentCount == 0) refresh.Release(); }
+        preferences.RequestRefresh(RefreshTarget.Tv);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -97,7 +107,8 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
                 }
                 finally { operation.Release(); }
 
-                await refresh.WaitAsync(TimeSpan.FromSeconds(snapshot.Availability == DeviceAvailability.Unreachable ? 10 : 15), stoppingToken);
+                var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3 : preferences.Seconds(RefreshTarget.Tv);
+                await preferences.WaitAsync(RefreshTarget.Tv, interval, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }

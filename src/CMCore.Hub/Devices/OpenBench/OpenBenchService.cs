@@ -1,3 +1,4 @@
+using CMCore.Hub.Infrastructure.Preferences;
 using CMCore.Hub.Devices.Common;
 using CMCore.Hub.Infrastructure.Networking;
 using System.Net.Sockets;
@@ -8,7 +9,7 @@ public enum OpenBenchPowerAction { Wake, Sleep, Restart, Shutdown }
 
 public sealed record OpenBenchSnapshot(DeviceAvailability Availability, bool SshReady = false, OpenBenchMetrics? Metrics = null);
 
-public sealed class OpenBenchService(OpenBenchConnection connection, WakeOnLanService wakeOnLan) : BackgroundService
+public sealed class OpenBenchService(OpenBenchConnection connection, WakeOnLanService wakeOnLan, RefreshPreferences preferences) : BackgroundService
 {
     private readonly string? host = connection.Host;
 
@@ -16,14 +17,13 @@ public sealed class OpenBenchService(OpenBenchConnection connection, WakeOnLanSe
     private volatile OpenBenchSnapshot snapshot = new(DeviceAvailability.Checking);
     public OpenBenchSnapshot Snapshot => snapshot;
 
-    private readonly SemaphoreSlim refresh = new(0, 1);
     private long fastRefreshUntil;
     private int actionInProgress;
 
     public async Task<bool> ExecuteAsync(OpenBenchPowerAction action)
     {
         var wake = action == OpenBenchPowerAction.Wake;
-        if ((wake ? Snapshot.Availability != DeviceAvailability.Unreachable : !Snapshot.SshReady || string.IsNullOrWhiteSpace(host)) || Interlocked.CompareExchange(ref actionInProgress, 1, 0) != 0) return false;
+        if (string.IsNullOrWhiteSpace(host) || (!wake && !Snapshot.SshReady) || Interlocked.CompareExchange(ref actionInProgress, 1, 0) != 0) return false;
 
         try
         {
@@ -44,7 +44,7 @@ public sealed class OpenBenchService(OpenBenchConnection connection, WakeOnLanSe
     private void CompleteAction()
     {
         Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 45000);
-        lock (refresh) { if (refresh.CurrentCount == 0) refresh.Release(); }
+        preferences.RequestRefresh(RefreshTarget.OpenBench);
         Interlocked.Exchange(ref actionInProgress, 0);
     }
 
@@ -72,9 +72,14 @@ public sealed class OpenBenchService(OpenBenchConnection connection, WakeOnLanSe
                     snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable, authenticated);
                 }
 
-                var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3 : snapshot.Availability == DeviceAvailability.Unreachable ? 30 : 15;
+                var seconds = preferences.Seconds(RefreshTarget.OpenBench);
+                var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3
+                    : seconds == 0 ? 0
+                    : snapshot.Availability == DeviceAvailability.Unreachable
+                        ? Math.Max(30, seconds)
+                        : seconds;
 
-                await refresh.WaitAsync(TimeSpan.FromSeconds(interval), stoppingToken);
+                await preferences.WaitAsync(RefreshTarget.OpenBench, interval, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
