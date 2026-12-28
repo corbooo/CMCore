@@ -1,0 +1,21 @@
+{
+  "Devices": {
+    "Windows": {
+      "Host": "",
+      "MacAddress": "",
+      "BroadcastAddress": ""
+    },
+    "OpenBench": {
+      "Host": "",
+      "User": "",
+      "MacAddress": "",
+      "BroadcastAddress": ""
+    },
+    "SamsungTv": {
+      "Host": "",
+      "MacAddress": "",
+      "BroadcastAddress": "",
+      "CertificateSha256": ""
+    }
+  }
+}

@@ -35,3 +35,7 @@ Thumbs.db
 tv-token.txt
 refresh.json
 appsettings.Local.json
+
+devices.json
+*.patch
+*.pub

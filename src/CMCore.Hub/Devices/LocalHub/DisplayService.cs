@@ -10,6 +10,8 @@ public sealed class DisplayService(ILogger<DisplayService> logger)
     private readonly SemaphoreSlim gate = new(1, 1);
 
     private int? previousBrightness;
+    private static readonly string LevelFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "cmcore-hub", "screen-level");
 
     public bool IsSupported => backlight is not null && File.Exists("/usr/bin/brightnessctl");
 
@@ -64,12 +66,31 @@ public sealed class DisplayService(ILogger<DisplayService> logger)
                 if (current == 0) return true;
 
                 previousBrightness = current;
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(LevelFile)!);
+                    File.WriteAllText(LevelFile, current.Value.ToString(CultureInfo.InvariantCulture));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning(ex, "Could not save display brightness.");
+                }
 
                 return await SetBrightnessAsync("0") && IsSleeping;
             }
 
             if (current > 0) return true;
 
+            try
+            {
+                if (File.Exists(LevelFile) && int.TryParse(File.ReadAllText(LevelFile), out var level) &&
+                    level > 0 && GetBrightness("max_brightness") is int max && level <= max)
+                    previousBrightness = level;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Could not restore saved brightness.");
+            }
             var value = previousBrightness?.ToString(CultureInfo.InvariantCulture) ?? "75%";
 
             return await SetBrightnessAsync(value) && GetBrightness() is > 0;

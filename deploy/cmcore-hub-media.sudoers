@@ -1,2 +1,0 @@
-# Permit only the four fixed media bridge commands as the desktop user, never root.
-cmcore ALL=(corbin) NOPASSWD: /usr/local/bin/cmcore-media status, /usr/local/bin/cmcore-media previous, /usr/local/bin/cmcore-media play-pause, /usr/local/bin/cmcore-media next

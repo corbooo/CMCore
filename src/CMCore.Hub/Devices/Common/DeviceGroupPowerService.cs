@@ -1,10 +1,12 @@
 using CMCore.Hub.Devices.Windows;
+using CMCore.Hub.Infrastructure.Preferences;
 using CMCore.Hub.Devices.OpenBench;
 using CMCore.Hub.Devices.SamsungTv;
 
 namespace CMCore.Hub.Devices.Common;
 
 public sealed class DeviceGroupPowerService(
+    RefreshPreferences preferences,
     WindowsStatusService windowsStatus,
     WindowsPowerService windowsPower,
     OpenBenchService openBench,
@@ -19,31 +21,30 @@ public sealed class DeviceGroupPowerService(
         try
         {
             var results = await Task.WhenAll(
-                RunAsync("Windows", windowsStatus.Snapshot.Availability, start, true, () => windowsPower.ExecuteAsync(start ? WindowsPowerAction.Wake : WindowsPowerAction.Sleep)),
-                RunAsync("OpenBench", openBench.Snapshot.Availability, start, openBench.Snapshot.SshReady, () => openBench.ExecuteAsync(start ? OpenBenchPowerAction.Wake : OpenBenchPowerAction.Sleep)),
-                RunAsync("TV", tv.Snapshot.Availability, start, tv.Snapshot.Paired, async () =>
+                RunAsync("Windows", async () =>
                 {
-                    if (start) return await tv.WakeAsync();
-                    // Dedicated off only: never fall back to a power toggle.
-                    await tv.SendKeyAsync("KEY_POWEROFF");
-                    return true;
-                }, verifyOff: true));
+                    if (windowsStatus.Availability == DeviceAvailability.NotConfigured) return false;
+                    return await windowsPower.ExecuteAsync(start ? WindowsPowerAction.Wake : WindowsPowerAction.Sleep);
+                }),
+                RunAsync("OpenBench", async () =>
+                {
+                    if (openBench.Snapshot.Availability == DeviceAvailability.NotConfigured) return false;
+                    if (!start && !openBench.Snapshot.SshReady)
+                        await preferences.RequestRefreshAsync(RefreshTarget.OpenBench, CancellationToken.None);
+                    return await openBench.ExecuteAsync(start ? OpenBenchPowerAction.Wake : OpenBenchPowerAction.Shutdown);
+                }),
+                RunAsync("TV", start ? tv.WakeAsync : tv.ToggleIfReachableAsync, toggle: !start));
             return string.Join(" · ", results);
         }
         finally { Interlocked.Exchange(ref running, 0); }
     }
 
-    private async Task<string> RunAsync(string name, DeviceAvailability availability, bool start, bool canSleep,
-        Func<Task<bool>> command, bool verifyOff = false)
+    private async Task<string> RunAsync(string name, Func<Task<bool>> command, bool toggle = false)
     {
-        if (availability == DeviceAvailability.NotConfigured || (!start && availability == DeviceAvailability.Checking)) return $"{name}: skipped";
-        if (!start && availability == DeviceAvailability.Unreachable) return $"{name}: unreachable";
-        if (!start && !canSleep) return $"{name}: control unavailable";
-
         try
         {
-            if (!await command()) return $"{name}: not confirmed";
-            return !start && verifyOff ? $"{name}: off requested (verify)" : $"{name}: sent";
+            if (!await command()) return toggle ? "TV: skipped" : $"{name}: unconfirmed";
+            return toggle ? "TV: toggle sent" : $"{name}: sent";
         }
         catch (Exception ex)
         {

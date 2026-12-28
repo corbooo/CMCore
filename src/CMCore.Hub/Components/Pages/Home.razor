@@ -25,21 +25,21 @@
             @if (CurrentView == "home")
             {
                 <div class="group-feedback" role="status" title="@groupMessage">
-                    @(groupBusy ? "Sending commands…" : groupMessage)
+                    @(confirmEndDay ? "Sleep PC · Shut down Bench · Toggle TV?" : groupBusy ? "Sending commands…" : groupMessage)
                 </div>
             }
             @if (CurrentView == "home")
             {
                 <div class="group-controls">
-                    @if (confirmSleep)
+                    @if (confirmEndDay)
                     {
-                        <button class="core-button group-sleep" @onclick="() => RunGroupAsync(false)">Confirm sleep</button>
-                        <button class="core-button" @onclick="() => confirmSleep = false">Cancel</button>
+                        <button class="core-button group-sleep" @onclick="() => RunGroupAsync(false)">Confirm</button>
+                        <button class="core-button" @onclick="() => confirmEndDay = false">Cancel</button>
                     }
                     else
                     {
                         <button class="core-button group-start" disabled="@groupBusy" @onclick="() => RunGroupAsync(true)"><HubIcon Name="power" /> Start all</button>
-                        <button class="core-button group-sleep" disabled="@groupBusy" @onclick="() => confirmSleep = true"><HubIcon Name="night" /> Sleep all</button>
+                        <button class="core-button group-sleep" disabled="@groupBusy" @onclick="() => confirmEndDay = true"><HubIcon Name="night" /> Sleep All</button>
                     }
                 </div>
             }
@@ -48,13 +48,12 @@
                 {
                     <button class="core-button refresh-button @(manualRefreshing ? "refreshing" : manualRefreshDelayed ? "refresh-delayed" : null)"
                             title="@(manualRefreshing ? "Refreshing data…" : manualRefreshDelayed ? "Refresh still pending — tap to retry" : "Refresh data")"
-                            aria-label="Refresh data" aria-busy="@manualRefreshing"
                             disabled="@manualRefreshing" @onclick="RefreshCurrentAsync">
                         <HubIcon Name="restart" />
                     </button>
                     <span class="refresh-status" role="status">@manualRefreshResult</span>
                 }
-                <button class="core-button sleep-button" title="Sleep display" aria-label="Sleep display" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
+                <button class="core-button sleep-button" title="Sleep display" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
                     <HubIcon Name="power" />
                 </button>
             </div>

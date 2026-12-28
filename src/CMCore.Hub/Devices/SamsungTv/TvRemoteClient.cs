@@ -13,7 +13,7 @@ public sealed class TvRemoteClient(SamsungTvOptions options)
 
     private static readonly HashSet<string> AllowedKeys = new(StringComparer.Ordinal)
     {
-        "KEY_POWER", "KEY_POWEROFF", "KEY_MUTE", "KEY_UP", "KEY_DOWN", "KEY_LEFT", "KEY_RIGHT",
+        "KEY_POWER", "KEY_MUTE", "KEY_UP", "KEY_DOWN", "KEY_LEFT", "KEY_RIGHT",
         "KEY_ENTER", "KEY_RETURN", "KEY_HOME", "KEY_EXIT", "KEY_SOURCE", "KEY_TV",
         "KEY_CHUP", "KEY_CHDOWN", "KEY_GUIDE", "KEY_MENU"
     };

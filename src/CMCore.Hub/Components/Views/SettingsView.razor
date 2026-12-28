@@ -18,7 +18,7 @@
             </div>
             <div class="setting-block">
                 <h3>Display sleep</h3>
-                <p>Tap the top-right power icon to sleep, then tap the screen to wake.</p>
+                <p>Tap the screen to wake.</p>
             </div>
             <div class="setting-block">
                 <h3>Automatic sleep</h3>
@@ -43,7 +43,7 @@
                     </label>
                 }
             </div>
-            <p class="subtle" role="status">@(message ?? RefreshResult ?? "Power commands trigger faster checks. Offline checks may take longer.")</p>
+            <p class="subtle" role="status">@(message ?? RefreshResult ?? "Power changes trigger faster checks.")</p>
             <button class="core-button refresh-now @(Refreshing ? "refreshing" : null)" disabled="@Refreshing" @onclick="RefreshNow"><HubIcon Name="restart" /> @(Refreshing ? "Refreshing…" : "Refresh devices now")</button>
         </section>
     </div>

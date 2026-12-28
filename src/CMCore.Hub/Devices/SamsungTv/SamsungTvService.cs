@@ -46,13 +46,35 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
         finally { CompleteOperation(); }
     }
 
+    private long nextGroupToggle;
+
+    public async Task<bool> ToggleIfReachableAsync()
+    {
+        await operation.WaitAsync();
+        try
+        {
+            if (!options.IsConfigured || !remote.HasToken || Environment.TickCount64 < nextGroupToggle ||
+                !await IsReachableAsync(CancellationToken.None)) return false;
+
+            // A toggle is not idempotent. Never retry an ambiguous send.
+            nextGroupToggle = Environment.TickCount64 + 30000;
+            await remote.SendKeyAsync("KEY_POWER");
+            return true;
+        }
+        finally
+        {
+            Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 30000);
+            CompleteOperation();
+        }
+    }
+
     public async Task SendKeyAsync(string key)
     {
         await operation.WaitAsync();
         try { await remote.SendKeyAsync(key); }
         finally
         {
-            if (key is "KEY_POWER" or "KEY_POWEROFF")
+            if (key == "KEY_POWER")
                 Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 30000);
             CompleteOperation();
         }

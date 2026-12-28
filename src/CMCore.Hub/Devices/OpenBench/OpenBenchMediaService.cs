@@ -9,7 +9,6 @@ public sealed record OpenBenchMediaSnapshot(MediaAvailability Availability, stri
 
 public sealed class OpenBenchMediaService(OpenBenchConnection connection, OpenBenchService status)
 {
-    private const string Prefix = "sudo -n -u corbin /usr/local/bin/cmcore-media ";
     private readonly SemaphoreSlim gate = new(1, 1);
 
     public Task<OpenBenchMediaSnapshot> ReadAsync(CancellationToken cancellationToken) =>
@@ -31,7 +30,7 @@ public sealed class OpenBenchMediaService(OpenBenchConnection connection, OpenBe
         await gate.WaitAsync(cancellationToken);
         try
         {
-            var output = await connection.RunAsync(Prefix + command, cancellationToken);
+            var output = await connection.RunAsync($"/usr/local/bin/cmcore-media {command}", cancellationToken);
             if (output is null) return new(MediaAvailability.Unavailable);
 
             var lines = output.Split('\n', StringSplitOptions.TrimEntries);

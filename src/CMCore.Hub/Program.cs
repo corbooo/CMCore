@@ -9,6 +9,12 @@ using CMCore.Hub.Infrastructure.Preferences;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var localSettings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+    ".config", "cmcore-hub", "devices.json");
+builder.Configuration.AddJsonFile(localSettings, optional: true, reloadOnChange: false);
+if (!File.Exists(localSettings) && !builder.Environment.IsDevelopment())
+    throw new InvalidOperationException("Install ~/.config/cmcore-hub/devices.json before deployment.");
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 

@@ -1,5 +1,5 @@
 param(
-    [string]$Pi = "pi"
+    [string]$Pi = "cm-pi"
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,7 +9,7 @@ $project = Join-Path $PSScriptRoot "src/CMCore.Hub"
 $localStage = Join-Path $project "bin/deploy-$id"
 $publishDir = Join-Path $localStage "hub-linux-arm64"
 $activate = Join-Path $PSScriptRoot "activate.sh"
-$remoteStage = "/home/corbin/cmcore-hub/next-$id"
+$remoteStage = "cmcore-hub/next-$id"
 
 function Invoke-Checked {
     param(

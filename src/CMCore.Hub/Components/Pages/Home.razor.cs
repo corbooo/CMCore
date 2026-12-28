@@ -153,15 +153,15 @@ public partial class Home : IAsyncDisposable
 
     private bool displayBusy, displayAsleep, sleepPending;
     private string? displayError;
-    private bool groupBusy, confirmSleep;
+    private bool groupBusy, confirmEndDay;
     private string? groupMessage;
 
-    protected override void OnParametersSet() { if (CurrentView != "home") confirmSleep = false; }
+    protected override void OnParametersSet() { if (CurrentView != "home") confirmEndDay = false; }
 
     private async Task RunGroupAsync(bool start)
     {
         if (groupBusy) return;
-        confirmSleep = false;
+        confirmEndDay = false;
         groupBusy = true;
         groupMessage = null;
         try { groupMessage = await GroupPower.ExecuteAsync(start); }
@@ -245,6 +245,7 @@ public partial class Home : IAsyncDisposable
             {
                 await InvokeAsync(() =>
                 {
+                    if (!displayBusy) displayAsleep = Display.IsSleeping;
                     var seconds = Preferences.Seconds(RefreshTarget.Hub);
                     if (seconds > 0 && Environment.TickCount64 - hostSampleAt >= seconds * 1000L)
                     {

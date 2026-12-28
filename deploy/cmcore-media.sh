@@ -1,5 +1,5 @@
 #!/bin/sh
-# Root-owned allowlisted bridge into corbin's existing desktop session.
+# Root-owned allowlisted bridge into desktopuser's existing desktop session.
 set -eu
 
 [ "$#" -eq 1 ] || exit 2
