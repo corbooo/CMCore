@@ -1,0 +1,69 @@
+
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:components="clr-namespace:CMCore.Mobile.Components"
+             x:Class="CMCore.Mobile.Views.OpenBenchPage"
+             Shell.NavBarIsVisible="False"
+             SafeAreaEdges="Container"
+             BackgroundColor="{StaticResource BackgroundColor}">
+
+    <Grid Padding="18,12" RowDefinitions="Auto,*" RowSpacing="12">
+        <VerticalStackLayout Spacing="8">
+            <HorizontalStackLayout Spacing="12">
+                <Button Text="‹" Clicked="Back_Clicked" WidthRequest="48" FontSize="24"/>
+                <Label Text="OpenBench" FontSize="25" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
+            </HorizontalStackLayout>
+
+            <Label x:Name="FeedbackText" MaxLines="3" LineBreakMode="TailTruncation" Text="Ready" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+        </VerticalStackLayout>
+
+        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
+            <VerticalStackLayout x:Name="Controls" Spacing="12">
+                <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Ubuntu Linux" FontSize="20" TextColor="{StaticResource TextColor}"/>
+                            <Label x:Name="StatusText" Text="Not checked" FontSize="13" TextColor="{StaticResource MutedColor}"/>
+                        </VerticalStackLayout>
+
+                        <Button Grid.Column="1" Text="↻" FontSize="24" WidthRequest="48" Clicked="Refresh_Clicked"/>
+                    </Grid>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+                    <Button Text="Wake" ImageSource="power_on.png" ContentLayout="Left,8" Style="{StaticResource WakeButtonStyle}" Clicked="Wake_Clicked"/>
+                    <Button Grid.Column="1" Text="Shutdown" Style="{StaticResource PowerDownButtonStyle}" Clicked="Shutdown_Clicked"/>
+                    <Button Grid.Column="2" Text="↻&#10;Restart" SemanticProperties.Description="Restart OpenBench" WidthRequest="70" HeightRequest="68" FontSize="12" Padding="4" Clicked="Restart_Clicked"/>
+                </Grid>
+
+                <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Now playing" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource MutedColor}" VerticalOptions="Center"/>
+                            <Button Grid.Column="1" Text="↻" FontSize="22" WidthRequest="44" Clicked="MediaRefresh_Clicked"/>
+                        </Grid>
+
+                        <Label x:Name="TrackText" Text="No track information" FontSize="18" FontAttributes="Bold" TextColor="{StaticResource TextColor}" MaxLines="2" LineBreakMode="TailTruncation"/>
+
+                        <Label x:Name="MediaStatusText" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Button ImageSource="media_previous.png" SemanticProperties.Description="Previous track" CommandParameter="previous" Clicked="Media_Clicked"/>
+                            <Button Grid.Column="1" x:Name="PlayPauseButton" ImageSource="media_play.png" SemanticProperties.Description="Play or pause" CommandParameter="play-pause" Clicked="Media_Clicked" BackgroundColor="#203B3E"/>
+                            <Button Grid.Column="2" ImageSource="media_next.png" SemanticProperties.Description="Next track" CommandParameter="next" Clicked="Media_Clicked"/>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout  Spacing="12">
+                    
+                    <components:HardwarePanel x:Name="Hardware" RefreshRequested="HardwareRefresh_Clicked"/>
+
+                    <Button Text="›_   Command console" Clicked="Console_Clicked"/>
+
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+    </Grid>
+</ContentPage>

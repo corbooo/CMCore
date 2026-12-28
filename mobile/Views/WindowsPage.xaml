@@ -1,0 +1,48 @@
+
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:components="clr-namespace:CMCore.Mobile.Components"
+             x:Class="CMCore.Mobile.Views.WindowsPage"
+             Shell.NavBarIsVisible="False"
+             SafeAreaEdges="Container"
+             BackgroundColor="{StaticResource BackgroundColor}">
+    <Grid Padding="18,12" RowDefinitions="Auto,*" RowSpacing="12">
+        <VerticalStackLayout Spacing="8">
+            <HorizontalStackLayout Spacing="12">
+                <Button Text="‹" Clicked="Back_Clicked" WidthRequest="48" FontSize="24"/>
+                <Label Text="Windows" FontSize="25" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
+            </HorizontalStackLayout>
+
+            <Label x:Name="FeedbackText" MaxLines="3" LineBreakMode="TailTruncation" Text="Ready" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+        </VerticalStackLayout>
+
+        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
+            <VerticalStackLayout x:Name="Controls" Spacing="12">
+                <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Primary workstation" FontSize="20" TextColor="{StaticResource TextColor}"/>
+                            <Label x:Name="StatusText" Text="Not checked" FontSize="13" TextColor="{StaticResource MutedColor}"/>
+                        </VerticalStackLayout>
+
+                        <Button x:Name="StatusRefreshButton" Grid.Column="1" Text="↻" FontSize="24" WidthRequest="48" Clicked="Refresh_Clicked"/>
+                    </Grid>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button x:Name="WakeButton" Text="Wake" ImageSource="power_on.png" ContentLayout="Left,8" Style="{StaticResource WakeButtonStyle}" Clicked="Wake_Clicked"/>
+                    <Button x:Name="SleepButton" Grid.Column="1" Text="☾  Sleep" Style="{StaticResource PowerDownButtonStyle}" Clicked="Sleep_Clicked"/>
+                </Grid>
+
+                <VerticalStackLayout  Spacing="12">
+
+                    <components:HardwarePanel x:Name="Hardware" RefreshRequested="HardwareRefresh_Clicked"/>
+
+                    <Button x:Name="ConsoleButton" Text="›_   Command console" Clicked="Console_Clicked" FontAttributes="Bold"/>
+                    
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+    </Grid>
+</ContentPage>
