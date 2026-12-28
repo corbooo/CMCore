@@ -20,6 +20,8 @@ builder.Services.AddSingleton<TvRemoteClient>();
 builder.Services.AddSingleton<TvVolumeClient>();
 builder.Services.AddSingleton<SamsungTvService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<SamsungTvService>());
+builder.Services.AddSingleton<OpenBenchConnection>();
+builder.Services.AddSingleton<OpenBenchMediaService>();
 builder.Services.AddSingleton<OpenBenchService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<OpenBenchService>());
 

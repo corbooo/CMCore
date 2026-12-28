@@ -24,6 +24,7 @@ public partial class Home : IAsyncDisposable
         "windows" => "windows",
         "openbench" => "openbench",
         "openbench-details" => "openbench-details",
+        "openbench-media" => "openbench-media",
         "tv" => "tv",
         "tv-details" => "tv-details",
         _ => "overview"

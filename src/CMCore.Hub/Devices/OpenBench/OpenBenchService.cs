@@ -8,11 +8,9 @@ public enum OpenBenchPowerAction { Wake, Sleep, Restart, Shutdown }
 
 public sealed record OpenBenchSnapshot(DeviceAvailability Availability, bool SshReady = false, OpenBenchMetrics? Metrics = null);
 
-public sealed class OpenBenchService(IConfiguration configuration, SshCommandService ssh, WakeOnLanService wakeOnLan) : BackgroundService
+public sealed class OpenBenchService(OpenBenchConnection connection, WakeOnLanService wakeOnLan) : BackgroundService
 {
-    private readonly string? host = configuration["Devices:OpenBench:Host"];
-    private readonly string user = configuration["Devices:OpenBench:User"] ?? "cmcore";
-    private readonly string identityFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh", "cmcore_openbench");
+    private readonly string? host = connection.Host;
 
     private readonly OpenBenchProbe probe = new();
     private volatile OpenBenchSnapshot snapshot = new(DeviceAvailability.Checking);
@@ -38,7 +36,7 @@ public sealed class OpenBenchService(IConfiguration configuration, SshCommandSer
                 OpenBenchPowerAction.Shutdown => "sudo -n /usr/bin/systemctl poweroff",
                 _ => throw new ArgumentOutOfRangeException(nameof(action))
             };
-            return await ssh.RunAsync(host!, user, identityFile, command, CancellationToken.None) is not null;
+            return await connection.RunAsync(command, CancellationToken.None) is not null;
         }
         finally { CompleteAction(); }
     }
@@ -63,14 +61,14 @@ public sealed class OpenBenchService(IConfiguration configuration, SshCommandSer
             while (!stoppingToken.IsCancellationRequested)
             {
                 var command = OpenBenchProbe.Command.Replace("\r\n", "\n");
-                var output = await ssh.RunAsync(host, user, identityFile, command, stoppingToken);
+                var output = await connection.RunAsync(command, stoppingToken);
                 if (output is not null) snapshot = new(DeviceAvailability.Reachable, true, probe.Parse(output));
                 else
                 {
                     // Optional telemetry failure must not disable otherwise working SSH power controls.
                     probe.Reset();
                     var reachable = await CanReachSshAsync(host, stoppingToken);
-                    var authenticated = reachable && await ssh.RunAsync(host, user, identityFile, "true", stoppingToken) is not null;
+                    var authenticated = reachable && await connection.RunAsync("true", stoppingToken) is not null;
                     snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable, authenticated);
                 }
 

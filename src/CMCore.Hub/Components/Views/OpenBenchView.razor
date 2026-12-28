@@ -3,9 +3,12 @@
 <section class="panel system-panel linux">
     <div class="section-heading">
         <h2><HubIcon Name="linux" /> @(Detailed ? "OpenBench details" : "OpenBench")</h2>
-        <a class="section-link" href="@(Detailed ? "/?view=openbench" : "/")">
-            <HubIcon Name="back" /> @(Detailed ? "OpenBench" : "Overview")
-        </a>
+        <div class="openbench-links">
+            <a class="section-link" href="/?view=openbench-media"><HubIcon Name="media" /> Media</a>
+            <a class="section-link" href="@(Detailed ? "/?view=openbench" : "/")">
+                <HubIcon Name="back" /> @(Detailed ? "OpenBench" : "Overview")
+            </a>
+        </div>
     </div>
 
     <div class="windows-layout openbench-layout">

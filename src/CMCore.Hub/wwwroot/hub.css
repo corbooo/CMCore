@@ -418,3 +418,19 @@ h3 { font-size: 18px; }
     .tv-layout p { font-size: 12px; line-height: 1.2; }
 }
 @media (max-width: 450px) { .tv-layout { grid-template-columns: 1fr; } }
+
+
+/* OpenBench media */
+.openbench-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.media-track { min-width: 0; }
+.media-track strong { overflow-wrap: anywhere; font-size: clamp(20px, 3.5vw, 32px); }
+.media-track span { overflow-wrap: anywhere; }
+.media-actions { display: grid; gap: 8px; }
+.media-controls .power-action { min-height: 52px; }
+@media (orientation: landscape) and (max-height: 650px) {
+    .media-controls { padding: 8px; gap: 6px; }
+    .media-actions { gap: 6px; }
+    .media-actions .core-button { min-height: 44px; }
+    .media-controls p { font-size: 12px; line-height: 1.2; }
+    .media-track strong, .media-track span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+}
