@@ -1,12 +1,6 @@
-@inject WakeOnLanService WakeOnLan
 @inject WindowsPowerService Power
 
 <section class="panel system-panel windows">
-    <div class="section-heading">
-        <h2><HubIcon Name="windows" /> Windows PC</h2>
-        <a class="section-link" href="/"><HubIcon Name="back" /> Overview</a>
-    </div>
-
     <div class="windows-layout">
         @if (Snapshot.Metrics is { } metrics)
         {

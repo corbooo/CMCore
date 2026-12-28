@@ -1,16 +1,6 @@
 @inject OpenBenchService OpenBench
 
 <section class="panel system-panel linux">
-    <div class="section-heading">
-        <h2><HubIcon Name="linux" /> @(Detailed ? "OpenBench details" : "OpenBench")</h2>
-        <div class="openbench-links">
-            <a class="section-link" href="/?view=openbench-media"><HubIcon Name="media" /> Media</a>
-            <a class="section-link" href="@(Detailed ? "/?view=openbench" : "/")">
-                <HubIcon Name="back" /> @(Detailed ? "OpenBench" : "Overview")
-            </a>
-        </div>
-    </div>
-
     <div class="windows-layout openbench-layout">
         @if (Snapshot.Metrics is { } metrics)
         {
@@ -54,7 +44,7 @@
             else
             {
                 <div class="power-actions">
-                    @foreach (var item in Actions.Where(x => Detailed || x.Action != OpenBenchPowerAction.Restart))
+                    @foreach (var item in Actions)
                     {
                         <button class="core-button power-action @item.Style" disabled="@(!CanExecute(item.Action))"
                                 @onclick="() => SelectAsync(item.Action)">
@@ -65,10 +55,6 @@
             }
             @if (busy) { <p class="subtle" role="status">Sending request...</p> }
             else if (message is not null) { <p class="subtle" role="status">@message</p> }
-            @if (!Detailed)
-            {
-                <a class="section-link details-link" href="/?view=openbench-details">Details &amp; controls <HubIcon Name="chevron" /></a>
-            }
         </aside>
     </div>
 </section>

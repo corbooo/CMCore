@@ -2,25 +2,20 @@
 @inject OpenBenchMediaService Media
 
 <section class="panel system-panel linux">
-    <div class="section-heading">
-        <h2><HubIcon Name="media" /> OpenBench media</h2>
-        <a class="section-link" href="/?view=openbench"><HubIcon Name="back" /> OpenBench</a>
-    </div>
-
     <div class="windows-layout media-layout">
         <article class="metric media-track">
-            <span>@StatusText</span>
+            <span class="media-status"><HubIcon Name="media" /> @StatusText</span>
             <strong>@TrackText</strong>
             @if (!string.IsNullOrWhiteSpace(snapshot.Artist)) { <span>@snapshot.Artist</span> }
             @if (!string.IsNullOrWhiteSpace(snapshot.Player)) { <span class="subtle">@snapshot.Player</span> }
         </article>
 
         <aside class="power-panel media-controls">
-            <div class="section-heading"><h3>Playback</h3></div>
+
             <div class="media-actions">
-                <button class="core-button" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.Previous)">Previous</button>
-                <button class="core-button power-action" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.PlayPause)">@(snapshot.Playback == "Playing" ? "Pause" : "Play")</button>
-                <button class="core-button" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.Next)">Next</button>
+                <button class="core-button" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.Previous)"><HubIcon Name="previous" /> Previous</button>
+                <button class="core-button power-action" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.PlayPause)"><HubIcon Name="@(snapshot.Playback == "Playing" ? "pause" : "play")" /> @(snapshot.Playback == "Playing" ? "Pause" : "Play")</button>
+                <button class="core-button" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.Next)"><HubIcon Name="next" /> Next</button>
             </div>
             @if (message is not null) { <p class="subtle" role="status">@message</p> }
         </aside>

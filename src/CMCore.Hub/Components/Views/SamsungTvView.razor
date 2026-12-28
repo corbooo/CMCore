@@ -1,11 +1,6 @@
 @inject SamsungTvService Tv
 
 <section class="panel system-panel tv">
-    <div class="section-heading">
-        <h2><HubIcon Name="tv" /> @(Detailed ? "Samsung TV remote" : "Samsung TV")</h2>
-        <a class="section-link" href="@(Detailed ? "/?view=tv" : "/")"><HubIcon Name="back" /> @(Detailed ? "TV" : "Overview")</a>
-    </div>
-
     <div class="windows-layout tv-layout">
         @if (Detailed)
         {
@@ -17,19 +12,16 @@
                     <button class="core-button tv-right" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_RIGHT", "Right")'>→</button>
                     <button class="core-button tv-down" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_DOWN", "Down")'>↓</button>
                 </div>
-                <div class="tv-key-grid">
-                    @foreach (var key in NavigationKeys) { <button class="core-button" disabled="@(!CanKey)" @onclick="() => KeyAsync(key.Key, key.Label)">@key.Label</button> }
-                </div>
             </section>
         }
         else
         {
             <section class="power-panel tv-volume">
-                <div class="section-heading"><h3>Volume</h3><span class="subtle">@(Snapshot.Volume?.ToString() ?? "Unavailable")</span></div>
+                <div class="section-heading"><h3>Volume</h3></div>
                 @if (pendingVolume is int target)
                 {
                     <h3>Increase volume to @target?</h3>
-                    <p class="subtle">Confirm before increasing above 5.</p>
+
                     <div class="tv-key-grid">
                         <button class="core-button power-action danger" disabled="@(!CanVolume)" @onclick="ConfirmVolumeAsync">Confirm</button>
                         <button class="core-button" disabled="@busy" @onclick="CancelVolume">Cancel</button>
@@ -44,23 +36,25 @@
                         <button class="core-button" disabled="@(!CanVolume || !volumeEdited)" @onclick="() => VolumeAsync(desiredVolume, false)">Apply</button>
                         <button class="core-button" disabled="@(!CanVolume)" @onclick="() => VolumeAsync(1, true)">+</button>
                     </div>
-                    <button class="core-button" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_MUTE", "Mute")'>Mute</button>
+                    <button class="core-button" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_MUTE", "Mute")'><HubIcon Name="mute" /> Mute</button>
                 }
             </section>
         }
 
-        <aside class="power-panel tv-power">
-            <div class="section-heading"><h3>TV</h3><span class="subtle">@StatusText</span></div>
-            @if (!Detailed)
+        <aside class="power-panel tv-power @(Detailed ? "remote-actions" : "")">
+            <div class="section-heading"><h3>@(Detailed ? "Remote keys" : "Power")</h3><span class="subtle">@StatusText</span></div>
+            <div class="power-actions">
+                <button class="core-button power-action wake" disabled="@(!CanWake)" @onclick="WakeAsync"><HubIcon Name="power" />Wake</button>
+                <button class="core-button power-action danger" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_POWER", "Power")'><HubIcon Name="power" />Power</button>
+            </div>
+            @if (Detailed)
             {
-                <div class="power-actions">
-                    <button class="core-button power-action wake" disabled="@(!CanWake)" @onclick="WakeAsync"><HubIcon Name="power" />Wake</button>
-                    <button class="core-button power-action danger" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_POWER", "Power")'><HubIcon Name="power" />Power</button>
+                <div class="tv-key-grid">
+                    @foreach (var key in NavigationKeys) { <button class="core-button" disabled="@(!CanKey)" @onclick="() => KeyAsync(key.Key, key.Label)">@key.Label</button> }
                 </div>
             }
-            <span class="subtle">@(Snapshot.Paired ? "Pairing token saved" : "Not paired")</span>
+            @if (!Snapshot.Paired) { <span class="subtle">Not paired</span> }
             @if (Detailed || !Snapshot.Paired) { <button class="core-button" disabled="@(!CanPair)" @onclick="PairAsync">@(Snapshot.Paired ? "Pair again" : "Pair TV")</button> }
-            @if (!Detailed) { <a class="section-link details-link" href="/?view=tv-details">Remote controls <HubIcon Name="chevron" /></a> }
             @if (message is not null) { <p class="subtle" role="status">@message</p> }
         </aside>
     </div>

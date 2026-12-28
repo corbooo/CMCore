@@ -27,14 +27,55 @@ public partial class Home : IAsyncDisposable
         "openbench-media" => "openbench-media",
         "tv" => "tv",
         "tv-details" => "tv-details",
-        _ => "overview"
+        _ => "home"
     };
 
-    private static readonly (string Id, string Label, string Url, string Icon)[] Navigation =
+    private string CurrentSection => CurrentView switch
+    {
+        "openbench-details" or "openbench-media" => "openbench",
+        "tv-details" => "tv",
+        _ => CurrentView
+    };
+
+    private string CurrentTheme => CurrentSection switch
+    {
+        "windows" => "windows",
+        "openbench" => "linux",
+        "tv" => "tv",
+        _ => "pi"
+    };
+
+    private string PageHeading => CurrentSection switch
+    {
+        "windows" => "Windows PC",
+        "openbench" => "OpenBench",
+        "tv" => "Samsung TV",
+        "system" => "Hub system",
+        "settings" => "Display settings",
+        _ => "Home"
+    };
+
+    private static readonly (string Id, string Label, string Url, string Icon, string Theme)[] Navigation =
     [
-        ("overview", "Overview", "/", "home"),
-        ("system", "Hub", "/?view=system", "hub"),
-        ("settings", "Settings", "/?view=settings", "settings")
+        ("home", "Home", "/", "home", "pi"),
+        ("windows", "Windows", "/?view=windows", "windows", "windows"),
+        ("openbench", "OpenBench", "/?view=openbench", "linux", "linux"),
+        ("tv", "TV", "/?view=tv", "tv", "tv"),
+        ("system", "Hub", "/?view=system", "hub", "pi"),
+        ("settings", "Settings", "/?view=settings", "settings", "pi")
+    ];
+
+    private static readonly (string Id, string Label, string Url, string Icon)[] OpenBenchTabs =
+    [
+        ("openbench", "Controls", "/?view=openbench", "power"),
+        ("openbench-details", "Hardware", "/?view=openbench-details", "hardware"),
+        ("openbench-media", "Media", "/?view=openbench-media", "media")
+    ];
+
+    private static readonly (string Id, string Label, string Url, string Icon)[] TvTabs =
+    [
+        ("tv", "Controls", "/?view=tv", "volume"),
+        ("tv-details", "Remote", "/?view=tv-details", "remote")
     ];
 
     private HostStatus status = default!;

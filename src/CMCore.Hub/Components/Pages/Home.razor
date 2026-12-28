@@ -3,73 +3,73 @@
 
 <PageTitle>CMCore Hub</PageTitle>
 
-<div class="dashboard @(CurrentView == "windows" ? "windows" : (CurrentView == "openbench" || CurrentView == "openbench-details" || CurrentView == "openbench-media") ? "linux" : (CurrentView == "tv" || CurrentView == "tv-details") ? "tv" : "pi")">
-    <header class="hub-header">
+<div class="dashboard @CurrentTheme">
+    <aside class="sidebar">
         <a class="brand" href="/">
             <img class="brand-logo" src="images/CMLogo.png" alt="CM" />
         </a>
+        <nav class="navigation">
+            @foreach (var item in Navigation)
+            {
+                <a href="@item.Url" class="@item.Theme @(CurrentSection == item.Id ? "active" : null)">
+                    <HubIcon Name="@item.Icon" />
+                    <span>@item.Label</span>
+                </a>
+            }
+        </nav>
+    </aside>
 
-        @if (CurrentView != "system")
-        {
-            <a class="hub-summary" href="/?view=system">
-                <span title="CPU temperature"><HubIcon Name="temperature" /> @UiFormat.Number(status.Temperature, "°C")</span>
-                <span title="Free memory"><HubIcon Name="memory" /> @UiFormat.Number(status.AvailableMemory, " GiB")</span>
-                <span class="summary-uptime" title="Uptime"><HubIcon Name="clock" /> @UiFormat.Uptime(status.Uptime)</span>
-            </a>
-        }
-
-        <div class="header-actions">
-            <span class="online" title="Hub online"><span class="status-dot"></span><span>Hub online</span></span>
+    <div class="main-area">
+        <header class="hub-header">
+            <h1>@PageHeading</h1>
             <button class="core-button sleep-button" title="Sleep display" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
                 <HubIcon Name="power" />
             </button>
-        </div>
-    </header>
-
-    <nav class="navigation">
-        @foreach (var item in Navigation)
+        </header>
+        @if (CurrentSection is "openbench" or "tv")
         {
-            var active = CurrentView == item.Id || ((CurrentView == "windows" || CurrentView == "openbench" || CurrentView == "openbench-details" || CurrentView == "openbench-media" || CurrentView == "tv" || CurrentView == "tv-details") && item.Id == "overview");
-            <a href="@item.Url" class="@(active ? "active" : null)" >
-                <HubIcon Name="@item.Icon" />
-                <span>@item.Label</span>
-            </a>
+            <nav class="device-tabs">
+                @foreach (var tab in CurrentSection == "openbench" ? OpenBenchTabs : TvTabs)
+                {
+                    <a href="@tab.Url" class="@(CurrentView == tab.Id ? "active" : null)"">
+                        <HubIcon Name="@tab.Icon" /> @tab.Label
+                    </a>
+                }
+            </nav>
         }
-    </nav>
-
-    @if (displayError is not null)
-    {
-        <div class="feedback" role="alert">@displayError</div>
-    }
-
-    <main class="workspace">
-        @switch (CurrentView)
+        @if (displayError is not null)
         {
-            case "windows":
-                <WindowsView Snapshot="@WindowsStatus.Snapshot" />
-                break;
-            case "openbench":
-            case "openbench-details":
-                <OpenBenchView @key="CurrentView" Snapshot="@OpenBench.Snapshot" Detailed="@(CurrentView == "openbench-details")" />
-                break;
-            case "openbench-media":
-                <OpenBenchMediaView />
-                break;
-            case "tv":
-            case "tv-details":
-                <SamsungTvView @key="CurrentView" Snapshot="@SamsungTv.Snapshot" Detailed="@(CurrentView == "tv-details")" />
-                break;
-            case "system":
-                <SystemView Status="@status" />
-                break;
-            case "settings":
-                <SettingsView Supported="@Display.IsSupported" Brightness="@Display.BrightnessPercent" Busy="@displayBusy" Asleep="@displayAsleep" OnBrightnessChanged="ChangeBrightnessAsync" />
-                break;
-            default:
-                <OverviewView Availability="@WindowsStatus.Availability" OpenBenchSnapshot="@OpenBench.Snapshot" TvAvailability="@SamsungTv.Snapshot.Availability" />
-                break;
+            <div class="feedback" role="alert">@displayError</div>
         }
-    </main>
+        <main class="workspace">
+            @switch (CurrentView)
+            {
+                case "windows":
+                    <WindowsView Snapshot="@WindowsStatus.Snapshot" />
+                    break;
+                case "openbench":
+                case "openbench-details":
+                    <OpenBenchView @key="CurrentView" Snapshot="@OpenBench.Snapshot" Detailed="@(CurrentView == "openbench-details")" />
+                    break;
+                case "openbench-media":
+                    <OpenBenchMediaView />
+                    break;
+                case "tv":
+                case "tv-details":
+                    <SamsungTvView @key="CurrentView" Snapshot="@SamsungTv.Snapshot" Detailed="@(CurrentView == "tv-details")" />
+                    break;
+                case "system":
+                    <SystemView Status="@status" />
+                    break;
+                case "settings":
+                    <SettingsView Supported="@Display.IsSupported" Brightness="@Display.BrightnessPercent" Busy="@displayBusy" Asleep="@displayAsleep" OnBrightnessChanged="ChangeBrightnessAsync" />
+                    break;
+                default:
+                    <HomeDashboardView Windows="@WindowsStatus.Snapshot" OpenBench="@OpenBench.Snapshot" Tv="@SamsungTv.Snapshot" Host="@status" />
+                    break;
+            }
+        </main>
+    </div>
 </div>
 
 @if (displayAsleep)
