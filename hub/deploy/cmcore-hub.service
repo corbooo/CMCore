@@ -1,0 +1,14 @@
+[Unit]
+Description=CMCore Hub
+
+[Service]
+Type=exec
+User=PI_USER
+WorkingDirectory=/home/PI_USER/cmcore-hub/hub-linux-arm64
+ExecStart=/home/PI_USER/cmcore-hub/hub-linux-arm64/CMCore.Hub --urls http://127.0.0.1:5080
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

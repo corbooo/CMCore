@@ -1,0 +1,28 @@
+<section class="panel system-panel pi">
+    <div class="section-heading">
+        <span class="subtle">@Status.Hostname · @Status.Architecture</span>
+    </div>
+    <div class="metrics">
+        <article class="metric">
+            <span><HubIcon Name="temperature" /> CPU temperature</span>
+            <strong>@UiFormat.Number(Status.Temperature, "°C")</strong>
+        </article>
+        <article class="metric">
+            <span><HubIcon Name="memory" /> Available memory</span>
+            <strong>@UiFormat.Number(Status.AvailableMemory, " GiB")</strong>
+        </article>
+        <article class="metric">
+            <span><HubIcon Name="storage" /> Free storage</span>
+            <strong>@UiFormat.Number(Status.FreeStorage, " GiB")</strong>
+        </article>
+        <article class="metric">
+            <span><HubIcon Name="clock" /> System uptime</span>
+            <strong>@UiFormat.Uptime(Status.Uptime)</strong>
+        </article>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public HostStatus Status { get; set; } = default!;
+}

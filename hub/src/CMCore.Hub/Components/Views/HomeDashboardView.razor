@@ -1,0 +1,52 @@
+<div class="home-grid">
+    <DeviceTile Theme="windows" Icon="windows" Name="Windows PC" Url="/?view=windows" Availability="@Windows.Availability">
+        @if (Windows.Metrics is { } windows)
+        {
+            <span>CPU <b>@UiFormat.Number(windows.CpuUsage, "%")</b></span>
+            <span>RAM <b>@UiFormat.Number(Math.Clamp(100 * (1 - windows.AvailableMemory / windows.TotalMemory), 0, 100), "%")</b></span>
+        }
+        else { <span>Power &amp; hardware</span> }
+    </DeviceTile>
+
+    <DeviceTile Theme="linux" Icon="linux" Name="OpenBench" Url="/?view=openbench" Availability="@OpenBench.Availability" StateOverride="@(OpenBench.Availability == DeviceAvailability.Reachable && !OpenBench.SshReady ? "SSH unavailable" : null)">
+        <ChildContent>
+            @if (OpenBench.Metrics is { } bench)
+            {
+                <span>CPU <b>@UiFormat.Number(bench.CpuUsage, "%")</b></span>
+                <span>GPU <b>@UiFormat.Number(bench.Gpu?.Usage, "%")</b></span>
+            }
+            else { <span>Power &amp; hardware</span> }
+        </ChildContent>
+        <Shortcuts>
+            <a draggable="false" href="/?view=openbench-details"><HubIcon Name="hardware" /> Hardware</a>
+            <a draggable="false" href="/?view=openbench-media"><HubIcon Name="media" /> Media</a>
+        </Shortcuts>
+    </DeviceTile>
+
+    <DeviceTile Theme="tv" Icon="tv" Name="Samsung TV" Url="/?view=tv" Availability="@Tv.Availability" OnlineLabel="Reachable">
+        <ChildContent>
+            @if (Tv.Volume is int volume) { <span>Volume <b>@volume</b></span> }
+            else { <span>Power &amp; volume</span> }
+        </ChildContent>
+        <Shortcuts>
+            <a draggable="false" href="/?view=tv-details"><HubIcon Name="remote" /> Remote</a>
+        </Shortcuts>
+    </DeviceTile>
+
+    <DeviceTile Theme="pi" Icon="hub" Name="CMCore Hub" Url="/?view=system" Availability="DeviceAvailability.Reachable">
+        <ChildContent>
+            <span><HubIcon Name="temperature" /> <b>@UiFormat.Number(Host.Temperature, "°C")</b></span>
+            <span><HubIcon Name="memory" /> <b>@UiFormat.Number(Host.AvailableMemory, " GiB")</b> free</span>
+        </ChildContent>
+        <Shortcuts>
+            <a draggable="false" href="/?view=settings"><HubIcon Name="settings" /> Display settings</a>
+        </Shortcuts>
+    </DeviceTile>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public WindowsSnapshot Windows { get; set; } = default!;
+    [Parameter, EditorRequired] public OpenBenchSnapshot OpenBench { get; set; } = default!;
+    [Parameter, EditorRequired] public SamsungTvSnapshot Tv { get; set; } = default!;
+    [Parameter, EditorRequired] public HostStatus Host { get; set; } = default!;
+}

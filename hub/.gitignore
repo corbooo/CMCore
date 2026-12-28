@@ -1,0 +1,41 @@
+# Build and publish output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+TestResults/
+*.binlog
+*.log
+
+# IDE and OS local files
+.vs/
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.user
+*.suo
+*.rsuser
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.ssh/
+*.pfx
+*.pem
+*.key
+*.pubxml
+*.publishsettings
+tv-token.txt
+refresh.json
+appsettings.Local.json
+
+devices.json
+*.patch
+*.pub

@@ -1,0 +1,135 @@
+@implements IAsyncDisposable
+@using CMCore.Hub.Infrastructure.Preferences
+@inject RefreshPreferences Preferences
+@inject OpenBenchMediaService Media
+
+<section class="panel system-panel linux">
+    <div class="windows-layout media-layout">
+        <article class="metric media-track">
+            <span class="media-status"><HubIcon Name="media" /> @StatusText</span>
+            <strong>@TrackText</strong>
+            @if (!string.IsNullOrWhiteSpace(snapshot.Artist)) { <span>@snapshot.Artist</span> }
+            @if (!string.IsNullOrWhiteSpace(snapshot.Player)) { <span class="subtle">@snapshot.Player</span> }
+        </article>
+
+        <aside class="power-panel media-controls">
+
+            <div class="media-actions">
+                <button class="core-button" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.Previous)"><HubIcon Name="previous" /> Previous</button>
+                <button class="core-button power-action" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.PlayPause)"><HubIcon Name="@(snapshot.Playback == "Playing" ? "pause" : "play")" /> @(snapshot.Playback == "Playing" ? "Pause" : "Play")</button>
+                <button class="core-button" disabled="@(!CanControl)" @onclick="() => ExecuteAsync(MediaAction.Next)"><HubIcon Name="next" /> Next</button>
+            </div>
+            @if (message is not null) { <p class="subtle" role="status">@message</p> }
+        </aside>
+    </div>
+</section>
+
+@code {
+    private OpenBenchMediaSnapshot snapshot = new(MediaAvailability.Checking);
+    private readonly CancellationTokenSource cancellation = new();
+    private Task? pollTask, activeRead;
+    private bool busy, disposed;
+    private string? message;
+
+    private bool CanControl => !busy && !disposed && snapshot.Availability == MediaAvailability.Ready;
+
+    private string StatusText => snapshot.Availability switch
+    {
+        MediaAvailability.Ready => snapshot.Playback ?? "Ready",
+        MediaAvailability.Offline => "OpenBench SSH unavailable",
+        MediaAvailability.NoSession => "Desktop session unavailable",
+        MediaAvailability.NoPlayer => "No media player",
+        MediaAvailability.Unavailable => "Media control unavailable",
+        MediaAvailability.ActionFailed => "Media command failed",
+        _ => "Checking..."
+    };
+
+    private string TrackText => snapshot.Availability == MediaAvailability.Ready
+        ? string.IsNullOrWhiteSpace(snapshot.Track) ? "Unknown track" : snapshot.Track
+        : snapshot.Availability switch
+        {
+            MediaAvailability.NoPlayer => "Open a media player on OpenBench.",
+            MediaAvailability.NoSession => "Log in to the OpenBench desktop.",
+            MediaAvailability.Unavailable => "Check media permissions and connection.",
+            MediaAvailability.ActionFailed => "This player may not support the command.",
+            _ => "No track information"
+        };
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) pollTask = PollAsync();
+        return Task.CompletedTask;
+    }
+
+    private async Task PollAsync()
+    {
+        try
+        {
+            while (!cancellation.IsCancellationRequested)
+            {
+                await InvokeAsync(RefreshNowAsync);
+                var seconds = Preferences.Seconds(RefreshTarget.Media);
+                await Task.Delay(seconds == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(seconds), cancellation.Token);
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+    }
+
+    public async Task RefreshNowAsync()
+    {
+        if (busy || disposed) return;
+        if (activeRead is not null)
+        {
+            await activeRead;
+            return;
+        }
+
+        activeRead = ReadSnapshotAsync();
+        try { await activeRead; }
+        finally { activeRead = null; }
+    }
+
+    private async Task ReadSnapshotAsync()
+    {
+        try
+        {
+            var result = await Media.ReadAsync(cancellation.Token);
+            if (!busy && !disposed) snapshot = result;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally { if (!disposed) StateHasChanged(); }
+    }
+
+    private async Task ExecuteAsync(MediaAction action)
+    {
+        if (!CanControl) return;
+        busy = true;
+        message = "Sending request...";
+        try
+        {
+            var result = await Media.ExecuteAsync(action, cancellation.Token);
+            if (disposed) return;
+            if (result.Availability == MediaAvailability.Ready)
+            {
+                snapshot = result;
+                message = null;
+            }
+            else
+            {
+                if (result.Availability != MediaAvailability.ActionFailed) snapshot = result;
+                message = "Command not confirmed. This player may not support it.";
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally { busy = false; }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        cancellation.Cancel();
+        if (pollTask is not null) await pollTask;
+        if (activeRead is not null) await activeRead;
+        cancellation.Dispose();
+    }
+}

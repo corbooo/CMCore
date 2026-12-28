@@ -1,0 +1,54 @@
+:root {
+    color-scheme: dark;
+    --background: #101421;
+    --surface: #20283b;
+    --border: #39445e;
+    --text: #f4f7ff;
+    --muted: #b1bed3;
+    --accent: #40e8d0;
+    --success: #63f2af;
+    --danger: #ff7c9b;
+    --device-color: var(--accent);
+    --device-end: #267edc;
+    --device-rgb: 64, 232, 208;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--background);
+    color: var(--text);
+    user-select: none;
+}
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; -webkit-user-drag: none; }
+button, input { font: inherit; }
+a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+img, svg { -webkit-user-drag: none; }
+:focus-visible { outline: 2px solid var(--device-color); outline-offset: 2px; }
+
+.core-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 9px 12px;
+    border: 1px solid rgba(var(--device-rgb), .22);
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--device-color) 12%, #1b2234);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .12s, border-color .15s;
+}
+.core-button:hover:not(:disabled) { border-color: var(--device-color); }
+.core-button:disabled { opacity: .43; cursor: default; }
+.core-button:active:not(:disabled), a:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+    .core-button:active:not(:disabled), a:active { transform: none; }
+}

@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CMCore.Hub/CMCore.Hub.csproj" />
+  </Folder>
+</Solution>

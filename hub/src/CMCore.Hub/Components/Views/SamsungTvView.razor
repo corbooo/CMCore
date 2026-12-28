@@ -1,0 +1,160 @@
+@inject SamsungTvService Tv
+
+<section class="panel system-panel tv">
+    <div class="windows-layout tv-layout">
+        @if (Detailed)
+        {
+            <section class="power-panel tv-pad">
+                @if (pendingVolume is int target)
+                {
+                    <h3>Increase volume to @target?</h3>
+                    <div class="tv-confirm">
+                        <button class="core-button power-action danger" disabled="@(!CanVolume)" @onclick="ConfirmVolumeAsync">Confirm</button>
+                        <button class="core-button" disabled="@busy" @onclick="CancelVolume">Cancel</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="tv-direction">
+                        <button class="core-button tv-up" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_UP", "Up")'>↑</button>
+                        <button class="core-button tv-left" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_LEFT", "Left")'>←</button>
+                        <button class="core-button tv-enter" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_ENTER", "OK")'>OK</button>
+                        <button class="core-button tv-right" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_RIGHT", "Right")'>→</button>
+                        <button class="core-button tv-down" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_DOWN", "Down")'>↓</button>
+                    </div>
+                    <div class="remote-volume">
+                        <div class="remote-volume-label">Volume <strong>@(Snapshot.Volume?.ToString() ?? "—")</strong></div>
+                        <div class="tv-volume-buttons">
+                            <button class="core-button" disabled="@(!CanVolume)" @onclick="() => VolumeAsync(-1, true)">−</button>
+                            <button class="core-button" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_MUTE", "Mute")'><HubIcon Name="mute" /> Mute</button>
+                            <button class="core-button" disabled="@(!CanVolume)" @onclick="() => VolumeAsync(1, true)">+</button>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+        else
+        {
+            <section class="power-panel tv-volume">
+                <div class="section-heading"><h3>Volume</h3></div>
+                @if (pendingVolume is int target)
+                {
+                    <h3>Increase volume to @target?</h3>
+
+                    <div class="tv-key-grid">
+                        <button class="core-button power-action danger" disabled="@(!CanVolume)" @onclick="ConfirmVolumeAsync">Confirm</button>
+                        <button class="core-button" disabled="@busy" @onclick="CancelVolume">Cancel</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="tv-volume-value"><strong>@(Snapshot.Volume.HasValue ? desiredVolume.ToString() : "—")</strong><span> / 100</span></div>
+                    <input class="tv-slider" type="range" min="0" max="100" value="@desiredVolume" disabled="@(!CanVolume)" @oninput="ChangeSlider" />
+                    <div class="tv-volume-buttons">
+                        <button class="core-button" disabled="@(!CanVolume)" @onclick="() => VolumeAsync(-1, true)">−</button>
+                        <button class="core-button" disabled="@(!CanVolume || !volumeEdited)" @onclick="() => VolumeAsync(desiredVolume, false)">Apply</button>
+                        <button class="core-button" disabled="@(!CanVolume)" @onclick="() => VolumeAsync(1, true)">+</button>
+                    </div>
+                    <button class="core-button" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_MUTE", "Mute")'><HubIcon Name="mute" /> Mute</button>
+                }
+            </section>
+        }
+
+        <aside class="power-panel tv-power @(Detailed ? "remote-actions" : "")">
+            <div class="section-heading"><h3>@(Detailed ? "Remote keys" : "Power")</h3><span class="subtle">@StatusText</span></div>
+            <div class="power-actions">
+                <button class="core-button power-action wake" disabled="@(!CanWake)" @onclick="WakeAsync"><HubIcon Name="power" />Wake</button>
+                <button class="core-button power-action danger" disabled="@(!CanKey)" @onclick='() => KeyAsync("KEY_POWER", "Power")'><HubIcon Name="power" />Power</button>
+            </div>
+            @if (Detailed)
+            {
+                <div class="tv-key-grid">
+                    @foreach (var key in NavigationKeys) { <button class="core-button" disabled="@(!CanKey)" @onclick="() => KeyAsync(key.Key, key.Label)">@key.Label</button> }
+                </div>
+            }
+            @if (!Detailed || !Snapshot.Paired) { <button class="core-button" disabled="@(!CanPair)" @onclick="PairAsync">@(Snapshot.Paired ? "Pair again" : "Pair TV")</button> }
+            @if (message is not null) { <p class="subtle" role="status">@message</p> }
+        </aside>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SamsungTvSnapshot Snapshot { get; set; } = new(DeviceAvailability.Checking);
+    [Parameter] public bool Detailed { get; set; }
+
+    private static readonly (string Label, string Key)[] NavigationKeys =
+    [
+        ("Home", "KEY_HOME"), ("Back", "KEY_RETURN"), ("Source", "KEY_SOURCE"),
+        ("TV", "KEY_TV"), ("Ch −", "KEY_CHDOWN"), ("Ch +", "KEY_CHUP"),
+        ("Guide", "KEY_GUIDE"), ("Menu", "KEY_MENU"), ("Exit", "KEY_EXIT")
+    ];
+
+    private bool busy, volumeEdited;
+    private string? message;
+    private int desiredVolume;
+    private int? pendingVolume;
+
+    private bool CanPair => !busy && Snapshot.Availability == DeviceAvailability.Reachable;
+    private bool CanKey => CanPair && Snapshot.Paired;
+    private bool CanVolume => CanPair && Snapshot.Volume.HasValue;
+    private bool CanWake => !busy && Snapshot.Availability == DeviceAvailability.Unreachable;
+    private string StatusText => Snapshot.Availability switch
+    {
+        DeviceAvailability.Reachable => Snapshot.Paired ? "Reachable" : "Not paired",
+        DeviceAvailability.Unreachable => "Unreachable",
+        DeviceAvailability.NotConfigured => "Configure host",
+        _ => "Checking..."
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (!volumeEdited && pendingVolume is null && Snapshot.Volume is int value) desiredVolume = value;
+        if (Snapshot.Availability != DeviceAvailability.Reachable)
+        {
+            pendingVolume = null;
+            volumeEdited = false;
+        }
+    }
+
+    private void ChangeSlider(ChangeEventArgs args)
+    {
+        if (CanVolume && int.TryParse(args.Value?.ToString(), out var value))
+        {
+            desiredVolume = Math.Clamp(value, 0, 100);
+            volumeEdited = true;
+        }
+    }
+
+    private Task WakeAsync() => RunAsync(async () => await Tv.WakeAsync() ? "Wake packets sent." : "No wake packet sent.");
+    private Task PairAsync() => RunAsync(async () => { await Tv.PairAsync(); return "TV paired."; }, "Approve CMCore Hub on the TV.");
+    private Task KeyAsync(string key, string label) => RunAsync(async () => { await Tv.SendKeyAsync(key); return $"{label} command sent."; });
+
+    private Task VolumeAsync(int value, bool relative, bool confirm = false) => RunAsync(async () =>
+    {
+        var result = await Tv.ChangeVolumeAsync(value, relative, confirm);
+        if (result.NeedsConfirmation)
+        {
+            pendingVolume = result.Requested;
+            return "Confirmation required.";
+        }
+        pendingVolume = null;
+        volumeEdited = false;
+        desiredVolume = result.Current;
+        return $"Volume: {result.Current}.";
+    });
+
+    private Task ConfirmVolumeAsync() => pendingVolume is int target ? VolumeAsync(target, false, true) : Task.CompletedTask;
+    private void CancelVolume() { pendingVolume = null; volumeEdited = false; desiredVolume = Snapshot.Volume ?? 0; message = null; }
+
+    private async Task RunAsync(Func<Task<string>> action, string progress = "Sending request...")
+    {
+        if (busy) return;
+        busy = true;
+        message = progress;
+        try { message = await action(); }
+        catch (InvalidOperationException ex) { message = ex.Message; }
+        catch (IOException) { message = "Unable to access the TV pairing data."; }
+        catch (UnauthorizedAccessException) { message = "Unable to access the TV pairing data."; }
+        finally { busy = false; }
+    }
+}

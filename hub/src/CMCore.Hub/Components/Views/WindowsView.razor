@@ -1,0 +1,144 @@
+@inject WindowsPowerService Power
+
+<section class="panel system-panel windows">
+    <div class="windows-layout">
+        @if (Snapshot.Metrics is { } metrics)
+        {
+            var memoryUsage = Math.Clamp(100 * (1 - metrics.AvailableMemory / metrics.TotalMemory), 0, 100);
+
+            <div class="metrics">
+                <article class="metric">
+                    <span>CPU usage</span>
+                    <strong>@UiFormat.Number(metrics.CpuUsage, "%")</strong>
+
+                    @if (metrics.CpuUsage is double cpu) { <progress value="@cpu" max="100"></progress> }
+                </article>
+
+                <article class="metric">
+                    <span>Memory usage</span>
+                    <strong>@UiFormat.Number(memoryUsage, "%")</strong>
+                    <progress value="@memoryUsage" max="100"></progress>
+                    <span>@UiFormat.Number(metrics.AvailableMemory, " GiB") free</span>
+                </article>
+
+                <article class="metric">
+                    <span>Free storage</span>
+                    <strong>@UiFormat.Number(metrics.FreeStorage, " GiB")</strong>
+                </article>
+
+                <article class="metric">
+                    <span>System uptime</span>
+                    <strong>@UiFormat.Uptime(TimeSpan.FromSeconds(metrics.UptimeSeconds))</strong>
+                </article>
+            </div>
+        }
+        else
+        {
+            <div class="metric empty-state">
+                <h3>@StatusText</h3>
+                <span>Hardware metrics are currently unavailable.</span>
+            </div>
+        }
+
+        <aside class="power-panel">
+            <div class="section-heading">
+                <h3>Power</h3>
+                <span class="subtle">@StatusText</span>
+            </div>
+
+            @if (confirmation is { } pendingAction)
+            {
+                <h3>@pendingAction PC?</h3>
+                <p class="subtle">Make sure your work is saved.</p>
+
+                <button class="core-button power-action danger" disabled="@(!CanExecute(pendingAction))" @onclick="() => RunAsync(pendingAction)">
+                    Confirm
+                </button>
+
+                <button class="core-button" @onclick="CancelConfirmation">Cancel</button>
+            }
+            else
+            {
+                <div class="power-actions">
+                    @foreach (var item in Actions)
+                    {
+                        <button class="core-button power-action @item.Style" disabled="@(!CanExecute(item.Action))" @onclick="() => SelectActionAsync(item.Action)">
+                            <HubIcon Name="@item.Icon" />
+                            <span>@item.Action</span>
+                        </button>
+                    }
+                </div>
+            }
+
+            @if (busy) { <p class="subtle" role="status">Sending request...</p> }
+            else if (message is not null) { <p class="subtle" role="status">@message</p> }
+        </aside>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public WindowsSnapshot Snapshot { get; set; } = default!;
+
+    private static readonly (
+        WindowsPowerAction Action, string Icon, string Style)[] Actions =
+    [
+        (WindowsPowerAction.Wake, "power", "wake"),
+        (WindowsPowerAction.Sleep, "night", "sleep"),
+        (WindowsPowerAction.Restart, "restart", "restart"),
+        (WindowsPowerAction.Shutdown, "power", "danger")
+    ];
+
+    private bool busy;
+    private string? message;
+    private WindowsPowerAction? confirmation;
+    private long nextActionAt;
+
+    private string StatusText => Snapshot.Availability switch
+    {
+        DeviceAvailability.Reachable => "Online",
+        DeviceAvailability.Unreachable => "Unreachable",
+        DeviceAvailability.NotConfigured => "Not configured",
+        _ => "Connecting..."
+    };
+
+    private bool CanExecute(WindowsPowerAction action) =>
+        !busy && Environment.TickCount64 >= nextActionAt &&
+        Snapshot.Availability == (action == WindowsPowerAction.Wake ? DeviceAvailability.Unreachable : DeviceAvailability.Reachable);
+
+    private async Task SelectActionAsync(WindowsPowerAction action)
+    {
+        if (!CanExecute(action)) return;
+
+        message = null;
+
+        if (action is WindowsPowerAction.Restart or WindowsPowerAction.Shutdown) confirmation = action;
+        else await RunAsync(action);
+    }
+
+    private async Task RunAsync(WindowsPowerAction action)
+    {
+        if (!CanExecute(action)) return;
+
+        confirmation = null;
+        message = null;
+        busy = true;
+
+        try
+        {
+            var acknowledged = await Power.ExecuteAsync(action);
+
+            message = action == WindowsPowerAction.Wake
+                ? acknowledged ? "Wake packet sent." : "Wake packet not sent."
+                : acknowledged ? $"{action} request sent." : "No confirmation. Check PC status.";
+        }
+        finally
+        {
+            busy = false;
+            nextActionAt = Environment.TickCount64 + 5000;
+        }
+    }
+
+    private void CancelConfirmation() => confirmation = null;
+    protected override void OnParametersSet() { if (Snapshot.Availability != DeviceAvailability.Reachable) confirmation = null; }
+}
