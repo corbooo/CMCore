@@ -1,16 +1,9 @@
+using CMCore.Hub.Devices.Common;
+using CMCore.Hub.Infrastructure.Networking;
 using System.Net.Sockets;
 using System.Text.Json;
-using CMCore.Hub.Models;
 
-namespace CMCore.Hub.Services;
-
-public enum DeviceAvailability
-{
-    Checking,
-    Reachable,
-    Unreachable,
-    NotConfigured
-}
+namespace CMCore.Hub.Devices.Windows;
 
 public sealed record WindowsSnapshot(DeviceAvailability Availability, WindowsMetrics? Metrics = null);
 

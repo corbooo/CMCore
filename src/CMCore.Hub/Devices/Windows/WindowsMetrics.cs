@@ -1,4 +1,4 @@
-namespace CMCore.Hub.Models;
+namespace CMCore.Hub.Devices.Windows;
 
 public sealed record WindowsMetrics(
     string Hostname,

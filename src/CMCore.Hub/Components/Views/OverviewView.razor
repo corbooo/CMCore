@@ -8,6 +8,7 @@
                 {
                     "windows" => Availability,
                     "linux" => OpenBenchSnapshot.Availability,
+                    "tv" => TvAvailability,
                     _ => DeviceAvailability.NotConfigured
                 };
                 var sshUnavailable = device.Color == "linux" && state == DeviceAvailability.Reachable && !OpenBenchSnapshot.SshReady;
@@ -18,7 +19,7 @@
                     </div>
                     <h3>@device.Name</h3>
                     <div class="device-card-footer">
-                        <span class="device-state @(sshUnavailable ? "" : StateClass(state))">@(sshUnavailable ? "SSH unavailable" : StateText(state))</span>
+                        <span class="device-state @(sshUnavailable ? "" : StateClass(state))">@(sshUnavailable ? "SSH unavailable" : device.Color == "tv" && state == DeviceAvailability.Reachable ? "Reachable" : StateText(state))</span>
                         @if (device.Url is not null) { <HubIcon Name="chevron" /> }
                     </div>
                 </a>
@@ -46,12 +47,13 @@
 @code {
     [Parameter] public DeviceAvailability Availability { get; set; }
     [Parameter] public OpenBenchSnapshot OpenBenchSnapshot { get; set; } = new(DeviceAvailability.Checking);
+    [Parameter] public DeviceAvailability TvAvailability { get; set; }
 
     private static readonly (string Name, string Color, string? Url)[] Devices =
     [
         ("Windows PC", "windows", "/?view=windows"),
         ("OpenBench", "linux", "/?view=openbench"),
-        ("Samsung TV", "tv", null)
+        ("Samsung TV", "tv", "/?view=tv")
     ];
 
     private static readonly (string Name, string Color, string Icon)[] Modes =

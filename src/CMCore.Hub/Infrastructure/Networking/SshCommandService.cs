@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
-namespace CMCore.Hub.Services;
+namespace CMCore.Hub.Infrastructure.Networking;
 
 public sealed class SshCommandService(ILogger<SshCommandService> logger)
 {

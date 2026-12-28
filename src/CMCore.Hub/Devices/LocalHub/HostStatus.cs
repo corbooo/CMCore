@@ -1,4 +1,4 @@
-namespace CMCore.Hub.Models;
+namespace CMCore.Hub.Devices.LocalHub;
 
 public sealed record HostStatus(
     string Hostname,

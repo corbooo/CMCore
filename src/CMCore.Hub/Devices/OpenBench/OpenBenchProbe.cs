@@ -1,7 +1,6 @@
 using System.Globalization;
-using CMCore.Hub.Models;
 
-namespace CMCore.Hub.Services;
+namespace CMCore.Hub.Devices.OpenBench;
 
 internal sealed class OpenBenchProbe
 {

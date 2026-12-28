@@ -1,7 +1,8 @@
+using CMCore.Hub.Devices.Common;
+using CMCore.Hub.Infrastructure.Networking;
 using System.Net.Sockets;
-using CMCore.Hub.Models;
 
-namespace CMCore.Hub.Services;
+namespace CMCore.Hub.Devices.OpenBench;
 
 public enum OpenBenchPowerAction { Wake, Sleep, Restart, Shutdown }
 

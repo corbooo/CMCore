@@ -1,4 +1,4 @@
-namespace CMCore.Hub.Models;
+namespace CMCore.Hub.Devices.OpenBench;
 
 public sealed record OpenBenchMetrics(
     double? CpuUsage,

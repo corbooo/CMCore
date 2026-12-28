@@ -1,5 +1,9 @@
 using CMCore.Hub.Components;
-using CMCore.Hub.Services;
+using CMCore.Hub.Devices.Windows;
+using CMCore.Hub.Devices.OpenBench;
+using CMCore.Hub.Devices.LocalHub;
+using CMCore.Hub.Devices.SamsungTv;
+using CMCore.Hub.Infrastructure.Networking;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +15,11 @@ builder.Services.AddSingleton<DisplayService>();
 builder.Services.AddSingleton<SshCommandService>();
 builder.Services.AddSingleton<WakeOnLanService>();
 builder.Services.AddSingleton<WindowsPowerService>();
+builder.Services.AddSingleton<SamsungTvOptions>();
+builder.Services.AddSingleton<TvRemoteClient>();
+builder.Services.AddSingleton<TvVolumeClient>();
+builder.Services.AddSingleton<SamsungTvService>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<SamsungTvService>());
 builder.Services.AddSingleton<OpenBenchService>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<OpenBenchService>());
 

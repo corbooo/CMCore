@@ -3,7 +3,7 @@
 
 <PageTitle>CMCore Hub</PageTitle>
 
-<div class="dashboard @(CurrentView == "windows" ? "windows" : (CurrentView == "openbench" || CurrentView == "openbench-details") ? "linux" : "pi")">
+<div class="dashboard @(CurrentView == "windows" ? "windows" : (CurrentView == "openbench" || CurrentView == "openbench-details") ? "linux" : (CurrentView == "tv" || CurrentView == "tv-details") ? "tv" : "pi")">
     <header class="hub-header">
         <a class="brand" href="/">
             <img class="brand-logo" src="images/CMLogo.png" alt="CM" />
@@ -29,7 +29,7 @@
     <nav class="navigation">
         @foreach (var item in Navigation)
         {
-            var active = CurrentView == item.Id || ((CurrentView == "windows" || CurrentView == "openbench" || CurrentView == "openbench-details") && item.Id == "overview");
+            var active = CurrentView == item.Id || ((CurrentView == "windows" || CurrentView == "openbench" || CurrentView == "openbench-details" || CurrentView == "tv" || CurrentView == "tv-details") && item.Id == "overview");
             <a href="@item.Url" class="@(active ? "active" : null)" >
                 <HubIcon Name="@item.Icon" />
                 <span>@item.Label</span>
@@ -52,6 +52,10 @@
             case "openbench-details":
                 <OpenBenchView @key="CurrentView" Snapshot="@OpenBench.Snapshot" Detailed="@(CurrentView == "openbench-details")" />
                 break;
+            case "tv":
+            case "tv-details":
+                <SamsungTvView @key="CurrentView" Snapshot="@SamsungTv.Snapshot" Detailed="@(CurrentView == "tv-details")" />
+                break;
             case "system":
                 <SystemView Status="@status" />
                 break;
@@ -59,7 +63,7 @@
                 <SettingsView Supported="@Display.IsSupported" Brightness="@Display.BrightnessPercent" Busy="@displayBusy" Asleep="@displayAsleep" OnBrightnessChanged="ChangeBrightnessAsync" />
                 break;
             default:
-                <OverviewView Availability="@WindowsStatus.Availability" OpenBenchSnapshot="@OpenBench.Snapshot" />
+                <OverviewView Availability="@WindowsStatus.Availability" OpenBenchSnapshot="@OpenBench.Snapshot" TvAvailability="@SamsungTv.Snapshot.Availability" />
                 break;
         }
     </main>

@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 
-namespace CMCore.Hub.Services;
+namespace CMCore.Hub.Devices.LocalHub;
 
 public sealed class DisplayService(ILogger<DisplayService> logger)
 {

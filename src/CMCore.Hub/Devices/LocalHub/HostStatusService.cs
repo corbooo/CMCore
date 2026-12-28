@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
-using CMCore.Hub.Models;
 
-namespace CMCore.Hub.Services;
+namespace CMCore.Hub.Devices.LocalHub;
 
 public sealed class HostStatusService
 {

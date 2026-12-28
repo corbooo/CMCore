@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
-namespace CMCore.Hub.Services;
+namespace CMCore.Hub.Infrastructure.Networking;
 
 public sealed class WakeOnLanService(IConfiguration configuration, ILogger<WakeOnLanService> logger)
 {

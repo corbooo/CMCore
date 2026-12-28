@@ -1,4 +1,6 @@
-namespace CMCore.Hub.Services;
+using CMCore.Hub.Infrastructure.Networking;
+
+namespace CMCore.Hub.Devices.Windows;
 
 public enum WindowsPowerAction
 {

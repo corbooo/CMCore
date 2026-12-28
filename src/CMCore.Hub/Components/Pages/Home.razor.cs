@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Components;
-using CMCore.Hub.Models;
-using CMCore.Hub.Services;
+using CMCore.Hub.Devices.Windows;
+using CMCore.Hub.Devices.OpenBench;
+using CMCore.Hub.Devices.LocalHub;
+using CMCore.Hub.Devices.SamsungTv;
 
 namespace CMCore.Hub.Components.Pages;
 
@@ -10,6 +12,7 @@ public partial class Home : IAsyncDisposable
     [Inject] private DisplayService Display { get; set; } = default!;
     [Inject] private WindowsStatusService WindowsStatus { get; set; } = default!;
     [Inject] private OpenBenchService OpenBench { get; set; } = default!;
+    [Inject] private SamsungTvService SamsungTv { get; set; } = default!;
 
     [SupplyParameterFromQuery(Name = "view")]
     public string? View { get; set; }
@@ -21,6 +24,8 @@ public partial class Home : IAsyncDisposable
         "windows" => "windows",
         "openbench" => "openbench",
         "openbench-details" => "openbench-details",
+        "tv" => "tv",
+        "tv-details" => "tv-details",
         _ => "overview"
     };
 
