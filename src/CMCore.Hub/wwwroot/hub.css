@@ -53,6 +53,32 @@
 .main-area { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 10px 12px 12px; }
 .hub-header { display: flex; justify-content: space-between; align-items: center; min-height: 50px; flex: none; gap: 10px; }
 .hub-header h1 { color: var(--device-color); font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -.9px; }
+.header-actions { display: flex; align-items: center; gap: 7px; flex: none; }
+.core-button.refresh-button {
+    width: 50px;
+    height: 50px;
+    min-height: 50px;
+    padding: 0;
+    border-radius: 15px;
+    color: var(--device-color);
+    background: color-mix(in srgb, var(--device-color) 13%, #1b2234);
+    border-color: rgba(var(--device-rgb), .35);
+    flex: none;
+}
+.refresh-button .hub-icon { width: 24px; height: 24px; }
+.refresh-button.refresh-delayed { color: #ffd09a; border-color: #b88c54; }
+.refreshing:disabled { opacity: .8; }
+.refreshing .hub-icon { animation: refresh-spin 1.2s linear infinite; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .refreshing .hub-icon { animation: none; } }
+.refresh-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
 .core-button.sleep-button { width: 66px; height: 50px; min-height: 50px; padding: 0; border-radius: 15px; background: #492b3b; border-color: #a95e76; color: #ffadbc; flex: none; }
 .sleep-button .hub-icon { width: 25px; height: 25px; }
 .core-button.sleep-button:hover:not(:disabled) { border-color: #ffadbc; background: #623449; }

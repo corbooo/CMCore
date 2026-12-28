@@ -86,6 +86,7 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
         if (!options.IsConfigured)
         {
             snapshot = new(DeviceAvailability.NotConfigured, Paired: remote.HasToken);
+            preferences.NotifyRefreshed(RefreshTarget.Tv);
             return;
         }
 
@@ -106,6 +107,8 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
                     snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable, currentVolume, remote.HasToken);
                 }
                 finally { operation.Release(); }
+
+                preferences.NotifyRefreshed(RefreshTarget.Tv);
 
                 var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3 : preferences.Seconds(RefreshTarget.Tv);
                 await preferences.WaitAsync(RefreshTarget.Tv, interval, stoppingToken);

@@ -43,9 +43,21 @@
                     }
                 </div>
             }
-            <button class="core-button sleep-button" title="Sleep display" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
-                <HubIcon Name="power" />
-            </button>
+            <div class="header-actions">
+                @if (CurrentView != "settings")
+                {
+                    <button class="core-button refresh-button @(manualRefreshing ? "refreshing" : manualRefreshDelayed ? "refresh-delayed" : null)"
+                            title="@(manualRefreshing ? "Refreshing data…" : manualRefreshDelayed ? "Refresh still pending — tap to retry" : "Refresh data")"
+                            aria-label="Refresh data" aria-busy="@manualRefreshing"
+                            disabled="@manualRefreshing" @onclick="RefreshCurrentAsync">
+                        <HubIcon Name="restart" />
+                    </button>
+                    <span class="refresh-status" role="status">@manualRefreshResult</span>
+                }
+                <button class="core-button sleep-button" title="Sleep display" aria-label="Sleep display" disabled="@(!Display.IsSupported || displayBusy)" @onclick="SleepDisplay">
+                    <HubIcon Name="power" />
+                </button>
+            </div>
         </header>
         @if (CurrentSection is "openbench" or "tv")
         {
@@ -70,7 +82,7 @@
                     <OpenBenchView @key="CurrentView" Snapshot="@OpenBench.Snapshot" Detailed="@(CurrentView == "openbench-details")" />
                     break;
                 case "openbench-media":
-                    <OpenBenchMediaView />
+                    <OpenBenchMediaView @ref="mediaView" />
                     break;
                 case "tv":
                 case "tv-details":
@@ -80,7 +92,7 @@
                     <SystemView Status="@status" />
                     break;
                 case "settings":
-                    <SettingsView Supported="@Display.IsSupported" Brightness="@Display.BrightnessPercent" Busy="@displayBusy" Asleep="@displayAsleep" OnBrightnessChanged="ChangeBrightnessAsync" />
+                    <SettingsView Supported="@Display.IsSupported" Brightness="@Display.BrightnessPercent" Busy="@displayBusy" Asleep="@displayAsleep" OnBrightnessChanged="ChangeBrightnessAsync" OnRefreshRequested="RefreshCurrentAsync" Refreshing="@manualRefreshing" RefreshResult="@manualRefreshResult" />
                     break;
                 default:
                     <HomeDashboardView Windows="@WindowsStatus.Snapshot" OpenBench="@OpenBench.Snapshot" Tv="@SamsungTv.Snapshot" Host="@status" />

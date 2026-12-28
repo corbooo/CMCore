@@ -18,6 +18,7 @@ public sealed class RefreshPreferences
         [RefreshTarget.Tv] = new(0, 1)
     };
     private Dictionary<RefreshTarget, int> values = new();
+    private readonly Dictionary<RefreshTarget, TaskCompletionSource<bool>> pending = new();
 
     public RefreshPreferences(ILogger<RefreshPreferences> logger)
     {
@@ -58,6 +59,31 @@ public sealed class RefreshPreferences
     {
         if (!signals.TryGetValue(target, out var signal)) return;
         lock (signal) { if (signal.CurrentCount == 0) signal.Release(); }
+    }
+
+    // Manual refreshes use the same coalesced background probe and can await its result.
+    public async Task<bool> RequestRefreshAsync(RefreshTarget target, CancellationToken cancellationToken)
+    {
+        if (!signals.ContainsKey(target)) return false;
+        Task<bool> completion;
+        lock (gate)
+        {
+            if (!pending.TryGetValue(target, out var request))
+                pending[target] = request = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            completion = request.Task;
+            RequestRefresh(target);
+        }
+
+        try { return await completion.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken); }
+        catch (TimeoutException) { return false; }
+    }
+
+    public void NotifyRefreshed(RefreshTarget target)
+    {
+        lock (gate)
+        {
+            if (pending.Remove(target, out var request)) request.TrySetResult(true);
+        }
     }
 
     public Task<bool> WaitAsync(RefreshTarget target, int seconds, CancellationToken cancellationToken) => signals[target].WaitAsync(seconds == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(seconds), cancellationToken);

@@ -35,6 +35,7 @@ public sealed class WindowsStatusService(IConfiguration configuration, SshComman
         if (string.IsNullOrWhiteSpace(host))
         {
             snapshot = new(DeviceAvailability.NotConfigured);
+            preferences.NotifyRefreshed(RefreshTarget.Windows);
             return;
         }
 
@@ -50,6 +51,8 @@ public sealed class WindowsStatusService(IConfiguration configuration, SshComman
                     var reachable = await ProbeAsync(host, stoppingToken);
                     snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable);
                 }
+
+                preferences.NotifyRefreshed(RefreshTarget.Windows);
 
                 var seconds = preferences.Seconds(RefreshTarget.Windows);
                 var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3

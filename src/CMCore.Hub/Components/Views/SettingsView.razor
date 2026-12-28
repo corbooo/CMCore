@@ -43,8 +43,8 @@
                     </label>
                 }
             </div>
-            <p class="subtle" role="status">@(message ?? "Power commands trigger faster checks. Offline checks may take longer.")</p>
-            <button class="core-button refresh-now" @onclick="RefreshNow"><HubIcon Name="restart" /> Refresh devices now</button>
+            <p class="subtle" role="status">@(message ?? RefreshResult ?? "Power commands trigger faster checks. Offline checks may take longer.")</p>
+            <button class="core-button refresh-now @(Refreshing ? "refreshing" : null)" disabled="@Refreshing" @onclick="RefreshNow"><HubIcon Name="restart" /> @(Refreshing ? "Refreshing…" : "Refresh devices now")</button>
         </section>
     </div>
 </section>
@@ -55,6 +55,9 @@
     [Parameter] public bool Busy { get; set; }
     [Parameter] public bool Asleep { get; set; }
     [Parameter] public EventCallback<ChangeEventArgs> OnBrightnessChanged { get; set; }
+    [Parameter] public EventCallback OnRefreshRequested { get; set; }
+    [Parameter] public bool Refreshing { get; set; }
+    [Parameter] public string? RefreshResult { get; set; }
 
     private static readonly (RefreshTarget Target, string Label, string Icon, string Theme)[] Targets =
     [
@@ -79,11 +82,9 @@
         }
     }
 
-    private void RefreshNow()
+    private Task RefreshNow()
     {
-        Preferences.RequestRefresh(RefreshTarget.Windows);
-        Preferences.RequestRefresh(RefreshTarget.OpenBench);
-        Preferences.RequestRefresh(RefreshTarget.Tv);
-        message = "Device refresh requested.";
+        message = null;
+        return OnRefreshRequested.InvokeAsync();
     }
 }

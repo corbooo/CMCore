@@ -53,6 +53,7 @@ public sealed class OpenBenchService(OpenBenchConnection connection, WakeOnLanSe
         if (string.IsNullOrWhiteSpace(host))
         {
             snapshot = new(DeviceAvailability.NotConfigured);
+            preferences.NotifyRefreshed(RefreshTarget.OpenBench);
             return;
         }
 
@@ -71,6 +72,8 @@ public sealed class OpenBenchService(OpenBenchConnection connection, WakeOnLanSe
                     var authenticated = reachable && await connection.RunAsync("true", stoppingToken) is not null;
                     snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable, authenticated);
                 }
+
+                preferences.NotifyRefreshed(RefreshTarget.OpenBench);
 
                 var seconds = preferences.Seconds(RefreshTarget.OpenBench);
                 var interval = Environment.TickCount64 < Interlocked.Read(ref fastRefreshUntil) ? 3

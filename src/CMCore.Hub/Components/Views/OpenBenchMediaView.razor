@@ -27,8 +27,8 @@
 @code {
     private OpenBenchMediaSnapshot snapshot = new(MediaAvailability.Checking);
     private readonly CancellationTokenSource cancellation = new();
-    private Task? pollTask;
-    private bool busy, refreshing, disposed;
+    private Task? pollTask, activeRead;
+    private bool busy, disposed;
     private string? message;
 
     private bool CanControl => !busy && !disposed && snapshot.Availability == MediaAvailability.Ready;
@@ -67,23 +67,37 @@
         {
             while (!cancellation.IsCancellationRequested)
             {
-                await InvokeAsync(async () =>
-                {
-                    if (busy || refreshing || disposed) return;
-                    refreshing = true;
-                    try
-                    {
-                        var result = await Media.ReadAsync(cancellation.Token);
-                        if (!busy && !disposed) snapshot = result;
-                    }
-                    finally { refreshing = false; }
-                    if (!disposed) StateHasChanged();
-                });
+                await InvokeAsync(RefreshNowAsync);
                 var seconds = Preferences.Seconds(RefreshTarget.Media);
                 await Task.Delay(seconds == 0 ? Timeout.InfiniteTimeSpan : TimeSpan.FromSeconds(seconds), cancellation.Token);
             }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+    }
+
+    public async Task RefreshNowAsync()
+    {
+        if (busy || disposed) return;
+        if (activeRead is not null)
+        {
+            await activeRead;
+            return;
+        }
+
+        activeRead = ReadSnapshotAsync();
+        try { await activeRead; }
+        finally { activeRead = null; }
+    }
+
+    private async Task ReadSnapshotAsync()
+    {
+        try
+        {
+            var result = await Media.ReadAsync(cancellation.Token);
+            if (!busy && !disposed) snapshot = result;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally { if (!disposed) StateHasChanged(); }
     }
 
     private async Task ExecuteAsync(MediaAction action)
@@ -115,6 +129,7 @@
         disposed = true;
         cancellation.Cancel();
         if (pollTask is not null) await pollTask;
+        if (activeRead is not null) await activeRead;
         cancellation.Dispose();
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using CMCore.Hub.Components.Views;
 using CMCore.Hub.Infrastructure.Preferences;
 using CMCore.Hub.Devices.Common;
 using CMCore.Hub.Devices.Windows;
@@ -86,6 +87,69 @@ public partial class Home : IAsyncDisposable
     private long hostSampleAt;
     private readonly CancellationTokenSource cancellation = new();
     private Task? refreshTask;
+    private OpenBenchMediaView? mediaView;
+    private bool manualRefreshing, manualRefreshDelayed;
+    private string? manualRefreshResult;
+
+    private async Task RefreshCurrentAsync()
+    {
+        if (manualRefreshing) return;
+        manualRefreshing = true;
+        manualRefreshResult = null;
+        manualRefreshDelayed = false;
+
+        try
+        {
+            var complete = CurrentView switch
+            {
+                "windows" => await RefreshDeviceAsync(RefreshTarget.Windows, WindowsStatus.Snapshot.Availability),
+                "openbench" or "openbench-details" => await RefreshDeviceAsync(RefreshTarget.OpenBench, OpenBench.Snapshot.Availability),
+                "openbench-media" => await RefreshMediaAsync(),
+                "tv" or "tv-details" => await RefreshDeviceAsync(RefreshTarget.Tv, SamsungTv.Snapshot.Availability),
+                "system" => RefreshHost(),
+                _ => await RefreshAllAsync()
+            };
+            manualRefreshDelayed = !complete;
+            manualRefreshResult = complete ? "Refresh complete." : "Refresh still pending. Try again shortly.";
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally { manualRefreshing = false; }
+    }
+
+    private bool RefreshHost()
+    {
+        status = HostService.GetStatus();
+        hostSampleAt = Environment.TickCount64;
+        return true;
+    }
+
+    private Task<bool> RefreshDeviceAsync(RefreshTarget target, DeviceAvailability availability) =>
+        availability == DeviceAvailability.NotConfigured
+            ? Task.FromResult(true)
+            : Preferences.RequestRefreshAsync(target, cancellation.Token);
+
+    private async Task<bool> RefreshAllAsync()
+    {
+        RefreshHost();
+        var results = await Task.WhenAll(
+            RefreshDeviceAsync(RefreshTarget.Windows, WindowsStatus.Snapshot.Availability),
+            RefreshDeviceAsync(RefreshTarget.OpenBench, OpenBench.Snapshot.Availability),
+            RefreshDeviceAsync(RefreshTarget.Tv, SamsungTv.Snapshot.Availability));
+        return results.All(complete => complete);
+    }
+
+    private async Task<bool> RefreshMediaAsync()
+    {
+        var view = mediaView;
+        if (view is null) return false;
+
+        // An old offline snapshot can block media commands when hardware polling is disabled.
+        var complete = OpenBench.Snapshot.SshReady ||
+            await RefreshDeviceAsync(RefreshTarget.OpenBench, OpenBench.Snapshot.Availability);
+
+        if (CurrentView == "openbench-media") await view.RefreshNowAsync();
+        return complete;
+    }
 
     private bool displayBusy, displayAsleep, sleepPending;
     private string? displayError;
@@ -106,8 +170,7 @@ public partial class Home : IAsyncDisposable
 
     protected override void OnInitialized()
     {
-        status = HostService.GetStatus();
-        hostSampleAt = Environment.TickCount64;
+        RefreshHost();
         displayAsleep = Display.IsSleeping;
     }
 
@@ -185,8 +248,7 @@ public partial class Home : IAsyncDisposable
                     var seconds = Preferences.Seconds(RefreshTarget.Hub);
                     if (seconds > 0 && Environment.TickCount64 - hostSampleAt >= seconds * 1000L)
                     {
-                        status = HostService.GetStatus();
-                        hostSampleAt = Environment.TickCount64;
+                        RefreshHost();
                     }
                     StateHasChanged();
                 });
