@@ -58,3 +58,8 @@ Thumbs.db
 [Dd]esktop.ini
 
 command_reference.md
+*.patch
+*.pub
+*.ppk
+.ssh/
+appsettings.json

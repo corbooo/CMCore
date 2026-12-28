@@ -2,18 +2,18 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- Colors -->
-    <SolidColorBrush x:Key="BackgroundBrush" Color="#101416"/>
-    <SolidColorBrush x:Key="SurfaceBrush" Color="#1A1F23"/>
-    <SolidColorBrush x:Key="ButtonBrush" Color="#2A3035"/>
-    <SolidColorBrush x:Key="BorderBrush" Color="#30383E"/>
-    <SolidColorBrush x:Key="AccentBrush" Color="#03D0D0"/>
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#101421"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#1B2234"/>
+    <SolidColorBrush x:Key="ButtonBrush" Color="#29354B"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#39445E"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#65EFDA"/>
     <SolidColorBrush x:Key="TextBrush" Color="#E8EDF0"/>
-    <SolidColorBrush x:Key="MutedBrush" Color="#98A3AD"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#B1BED3"/>
     <SolidColorBrush x:Key="FeedbackBrush" Color="#151A1E"/>
 
     <!-- Device colors -->
-    <SolidColorBrush x:Key="OpenBenchTintBrush" Color="#FFC08A"/>
-    <SolidColorBrush x:Key="TvTintBrush" Color="#BDB4FF"/>
+    <SolidColorBrush x:Key="OpenBenchTintBrush" Color="#FFD09A"/>
+    <SolidColorBrush x:Key="TvTintBrush" Color="#E1BCFF"/>
 
     <!-- Device backgrounds -->
     <SolidColorBrush x:Key="OpenBenchSurfaceBrush" Color="#392E26"/>
@@ -31,19 +31,19 @@
     <LinearGradientBrush x:Key="WorkspaceBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#183D40" Offset="0"/>
         <GradientStop Color="#182326" Offset="0.75"/>
-        <GradientStop Color="#1A1F23" Offset="1"/>
+        <GradientStop Color="#1B2234" Offset="1"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="OpenBenchHeaderBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#392E26" Offset="0"/>
         <GradientStop Color="#242526" Offset="0.65"/>
-        <GradientStop Color="#1A1F23" Offset="1"/>
+        <GradientStop Color="#1B2234" Offset="1"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="TvHeaderBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#302D42" Offset="0"/>
         <GradientStop Color="#22232C" Offset="0.65"/>
-        <GradientStop Color="#1A1F23" Offset="1"/>
+        <GradientStop Color="#1B2234" Offset="1"/>
     </LinearGradientBrush>
 
 </ResourceDictionary>

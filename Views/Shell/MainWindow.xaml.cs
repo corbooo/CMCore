@@ -73,9 +73,10 @@ public partial class MainWindow : Window
         DashboardView.Visibility = screen == DashboardView ? Visibility.Visible : Visibility.Collapsed;
         OpenBenchHost.Visibility = screen == OpenBenchHost ? Visibility.Visible : Visibility.Collapsed;
         TvRemoteHost.Visibility = screen == TvRemoteHost ? Visibility.Visible : Visibility.Collapsed;
+        HubHost.Visibility = screen == HubHost ? Visibility.Visible : Visibility.Collapsed;
         SettingsHost.Visibility = screen == SettingsHost ? Visibility.Visible : Visibility.Collapsed;
 
-        foreach (Button button in new[] { DashboardNav, OpenBenchNav, TvNav, SettingsNav })
+        foreach (Button button in new[] { DashboardNav, OpenBenchNav, TvNav, HubNav, SettingsNav })
         {
             bool selected = button == navigation;
 
@@ -88,7 +89,7 @@ public partial class MainWindow : Window
             Brush tint = (Brush)FindResource(tintKey);
 
             button.Background = (Brush)FindResource(selected ? backgroundKey : "SurfaceBrush");
-            button.Foreground = selected || button == OpenBenchNav || button == TvNav ? tint : (Brush)FindResource("MutedBrush");
+            button.Foreground = selected || button == HubNav || button == OpenBenchNav || button == TvNav ? tint : (Brush)FindResource("MutedBrush");
 
             button.BorderBrush = selected ? tint : Brushes.Transparent;
         }

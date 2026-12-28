@@ -5,11 +5,22 @@ CMCore is a native Windows desktop control center for managing my Ubuntu worksta
 
 Built in C# with .NET 10 and WPF, the project emphasizes a consistent interface, on-demand connections, clear feedback, and service-level separation of responsibilities.
 
+## Daily workflow
+
+Use Start all on the touchscreen or phone. On Windows, choose **Home → Mirror Desktop** when OpenBench is ready. Start your player, disconnect the mirror when finished and control playback under OpenBench. Save work and disconnect remote sessions before Sleep All.
+
+**Hub** shows the Pi service, screen, CPU temperature, free RAM, disk and uptime. Wake display and Sleep display affect only the backlight. Follow [Pi key setup](https://github.com/corbooo/cm-core-hub/blob/main/deploy/pi-clients.md) in the Hub project and verify `ssh -o BatchMode=yes cmcore-pi status` first. The OpenBench alias stays separate.
+
+Under Hub, **Open SSH Terminal** launches Windows OpenSSH with your personal `cm-pi` alias. Check `ssh cm-pi` in PowerShell first. **Mirror Desktop** opens TigerVNC Viewer on the hostname or IPv4 returned by `ssh -G cm-pi`. Enable VNC in Raspberry Pi OS with `sudo raspi-config` → Interface Options → VNC. Keep it on a trusted LAN. The viewer uses its own authentication and shows the current desktop, including the kiosk. Close the viewer to disconnect. If the viewer is outside Program Files/TigerVNC, select its executable when prompted.
+
+For changes, start with Views/Shell/MainWindow.Hub.cs and MainWindow.xaml. SSH process settings live in Services/Ssh. Edit shared colors in Styles/Colors.xaml. Keep Mirror and Deskflow changes in the remote access partial class. After building, test navigation, an offline Pi, display controls, then Mirror Desktop and disconnect.
+
 ## Features
 
 | Area | Capabilities |
 | --- | --- |
-| Dashboard | Device availability, quick power and remote controls, manual or interval-based refresh |
+| Raspberry Pi | Status, screen wake and sleep |
+| Home | Device availability, quick power and remote controls, manual or interval-based refresh |
 | OpenBench | Wake-on-LAN, restart and shutdown, CPU/GPU/memory/storage readings, media controls |
 | Remote access | SSH terminal, mirrored or extended GNOME desktop through an SSH tunnel, Deskflow keyboard and mouse sharing |
 | Samsung TV | Wake and power toggle, navigation, channels, inputs, mute, volume control, pairing |
@@ -159,6 +170,6 @@ CMCore is intended for trusted local-network use. Not every Samsung TV model or 
 
 ## Author
 
-**Corbin Moseman** · [GitHub](https://github.com/corbooo)
+[GitHub](https://github.com/corbooo)
 
 A personal project exploring native desktop development, Linux integration, networking, asynchronous device communication, and maintainable software architecture.

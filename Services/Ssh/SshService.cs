@@ -3,7 +3,7 @@ using System.Text;
 
 namespace CMCore.Services;
 
-public class SshService
+public class SshService(string? hostAlias = null)
 {
     public async Task<string> ExecuteAsync(string command, string? standardInput = null, TimeSpan? commandTimeout = null, CancellationToken cancellationToken = default)
     {
@@ -22,7 +22,8 @@ public class SshService
 
         SshProcessFactory.AddOption(startInfo, "ClearAllForwardings=yes");
 
-        startInfo.ArgumentList.Add(SshProcessFactory.GetHost());
+        if (hostAlias is not null && hostAlias != "cmcore-pi") throw new InvalidOperationException("Unknown SSH alias.");
+        startInfo.ArgumentList.Add(hostAlias ?? SshProcessFactory.GetHost());
         startInfo.ArgumentList.Add(command);
 
         using var process = Process.Start(startInfo) ?? throw new Exception("Failed to start SSH.");
