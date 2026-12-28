@@ -22,6 +22,31 @@ public class SshService
         _fingerprint = fingerprint;
     }
 
+    internal async Task<string> ExecuteHubAsync(string address, string action)
+    {
+        if (action is not ("wake" or "sleep" or "status") || !DeviceDiscoveryService.IsHomeAddress(address))
+            throw new InvalidOperationException("Check Hub settings.");
+        if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Connect to your home Wi-Fi.");
+
+        var key = await SshIdentityService.GetPrivateKeyAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+        var result = await Task.Run(() => TryExecuteAtAsync(address, key, action,
+            TimeSpan.FromSeconds(8), "cmcore.pi.lastAddress", timeout.Token));
+        if (result?.ExitCode != 0) throw new InvalidOperationException("Hub unavailable.");
+        return result.Output.Trim();
+    }
+
+    internal async Task<CommandResult> ExecutePiConsoleAsync(string address, string command, CancellationToken token)
+    {
+        if (!DeviceDiscoveryService.IsHomeAddress(address) || !DeviceDiscoveryService.IsOnHomeNetwork())
+            throw new InvalidOperationException("Check the Pi address and home Wi-Fi.");
+
+        var key = await SshIdentityService.GetPrivateKeyAsync(piConsole: true);
+        return await Task.Run(() => TryExecuteAtAsync(address, key, command, TimeSpan.FromSeconds(30),
+            "cmcore.pi.lastAddress", token), token)
+            ?? throw new InvalidOperationException("Check the Pi address and fingerprint.");
+    }
+
     public async Task<string> ExecuteAsync(string command)
     {
         var result = await ExecuteCommandAsync(command, TimeSpan.FromSeconds(10));

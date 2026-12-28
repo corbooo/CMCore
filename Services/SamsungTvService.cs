@@ -103,7 +103,9 @@ public class SamsungTvService
         await Task.Delay(500);
     }
 
-     public async Task<bool> PowerOffAsync()
+    private long nextGroupToggle;
+
+    public async Task<bool> PowerOffAsync()
     {
         if (!DeviceDiscoveryService.IsOnHomeNetwork()) throw new InvalidOperationException("Connect to your home Wi-Fi.");
 
@@ -116,6 +118,8 @@ public class SamsungTvService
         }
 
         // This TV supports a power toggle, not a reliable discrete power-off.
+        if (Environment.TickCount64 < nextGroupToggle) return false;
+        nextGroupToggle = Environment.TickCount64 + 30000;
         await SendKeyAtAsync(host, "KEY_POWER");
         return true;
     }

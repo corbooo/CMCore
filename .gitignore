@@ -31,3 +31,5 @@ Thumbs.db
 *.ppk
 signing.properties
 keystore.properties
+*.patch
+*.pub

@@ -3,19 +3,19 @@
              x:Class="CMCore.Mobile.App">
     <Application.Resources>
         <ResourceDictionary>
-            <Color x:Key="BackgroundColor">#101416</Color>
-            <Color x:Key="SurfaceColor">#1A1F23</Color>
-            <Color x:Key="ButtonColor">#2A3035</Color>
-            <Color x:Key="BorderColor">#30383E</Color>
-            <Color x:Key="AccentColor">#03D0D0</Color>
+            <Color x:Key="BackgroundColor">#101421</Color>
+            <Color x:Key="SurfaceColor">#1B2234</Color>
+            <Color x:Key="ButtonColor">#29354B</Color>
+            <Color x:Key="BorderColor">#39445E</Color>
+            <Color x:Key="AccentColor">#65EFDA</Color>
             <Color x:Key="TextColor">#E8EDF0</Color>
-            <Color x:Key="MutedColor">#98A3AD</Color>
+            <Color x:Key="MutedColor">#B1BED3</Color>
             <Color x:Key="WakeColor">#173B3C</Color>
             <Color x:Key="PowerDownColor">#342A2C</Color>
             <Color x:Key="PowerDownTextColor">#FFB8A9</Color>
-            <Color x:Key="WindowsTint">#73C8FF</Color>
-            <Color x:Key="LinuxTint">#FFC08A</Color>
-            <Color x:Key="TvTint">#BDB4FF</Color>
+            <Color x:Key="WindowsTint">#8BC9FF</Color>
+            <Color x:Key="LinuxTint">#FFD09A</Color>
+            <Color x:Key="TvTint">#E1BCFF</Color>
 
             <Style TargetType="Button">
                 <Setter Property="BackgroundColor" Value="{StaticResource ButtonColor}"/>

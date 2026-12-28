@@ -1,0 +1,29 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CMCore.Mobile.Views.HubPage" Title="Hub"
+             BackgroundColor="{StaticResource BackgroundColor}">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="20">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Raspberry Pi" FontSize="26" FontAttributes="Bold" TextColor="{StaticResource AccentColor}"/>
+                    <Label x:Name="Result" TextColor="{StaticResource TextColor}" LineHeight="1.45" FontSize="16"/>
+                    <Grid x:Name="Controls" ColumnDefinitions="*,*" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="8">
+                        <Button Grid.ColumnSpan="2" Text="Refresh" Clicked="Refresh_Clicked"/>
+                        <Button Grid.Row="1" Text="Wake display" Clicked="Wake_Clicked" TextColor="{StaticResource AccentColor}"/>
+                        <Button Grid.Row="1" Grid.Column="1" Text="Sleep display" Clicked="Sleep_Clicked" TextColor="{StaticResource TvTint}"/>
+                    </Grid>
+                    <Button x:Name="ConsoleButton" Text="SSH Console" Clicked="Console_Clicked" IsVisible="False"/>
+                </VerticalStackLayout>
+            </Border>
+            <Button Text="Connection settings" Clicked="Settings_Clicked"/>
+            <VerticalStackLayout x:Name="Setup" Spacing="10" IsVisible="False">
+                <Button Text="Copy Pi console public key" Clicked="CopyConsoleKey_Clicked"/>
+                <Entry x:Name="Address" Placeholder="Pi IPv4 address" Keyboard="Url"/>
+                <Entry x:Name="Username" Placeholder="Pi username" IsTextPredictionEnabled="False"/>
+                <Entry x:Name="Pin" Placeholder="ED25519 fingerprint (SHA256:…)" IsTextPredictionEnabled="False"/>
+                <Button Text="Verify and save" Clicked="Save_Clicked"/>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

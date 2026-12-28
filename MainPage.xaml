@@ -22,21 +22,19 @@
                     </LinearGradientBrush>
                 </Border.Background>
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="YOUR WORKSPACE" FontSize="11" CharacterSpacing="2" FontAttributes="Bold" TextColor="{StaticResource AccentColor}"/>
-                    <Label Text="Control central." FontSize="32" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
+                    <Label Text="Home" FontSize="32" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
 
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Button Text="Startup All" ImageSource="power_on.png" ContentLayout="Left,8" Style="{StaticResource WakeButtonStyle}" Clicked="StartupAll_Clicked"/>
-                        <Button Grid.Column="1" Text="Shutdown All" Style="{StaticResource PowerDownButtonStyle}" Clicked="ShutdownAll_Clicked"/>
+                        <Button Text="Start all" ImageSource="power_on.png" ContentLayout="Left,8" Style="{StaticResource WakeButtonStyle}" Clicked="StartupAll_Clicked"/>
+                        <Button Grid.Column="1" Text="Sleep All" Style="{StaticResource PowerDownButtonStyle}" Clicked="ShutdownAll_Clicked"/>
                     </Grid>
 
-                    <Label x:Name="DashboardFeedback" Text="Ready" FontSize="12" TextColor="{StaticResource MutedColor}"/>
+                    <Label x:Name="DashboardFeedback" Text="" FontSize="12" TextColor="{StaticResource MutedColor}"/>
                     
-                    <Label Text="Three devices. One place." FontSize="14" TextColor="{StaticResource MutedColor}"/>
                 </VerticalStackLayout>
             </Border>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Label Text="Your devices" FontSize="19" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
+                <Label Text="Devices" FontSize="19" FontAttributes="Bold" TextColor="{StaticResource TextColor}" VerticalOptions="Center"/>
                 <Button Grid.Column="1" x:Name="RefreshButton" Text="↻ Refresh" Clicked="Refresh_Clicked" FontSize="13" TextColor="{StaticResource AccentColor}" Padding="12,0"/>
             </Grid>
             <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
@@ -47,7 +45,6 @@
                         </Border>
                         <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                             <Label Text="Windows" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
-                            <Label Text="Primary workstation" FontSize="12" TextColor="{StaticResource MutedColor}"/>
                             <Label x:Name="WindowsStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
                         </VerticalStackLayout>
                     </Grid>
@@ -62,7 +59,6 @@
                         </Border>
                         <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                             <Label Text="OpenBench" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
-                            <Label Text="Ubuntu · Media &amp; tools" FontSize="12" TextColor="{StaticResource MutedColor}"/>
                             <Label x:Name="OpenBenchStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
                         </VerticalStackLayout>
                     </Grid>
@@ -77,14 +73,18 @@
                         </Border>
                         <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                             <Label Text="Samsung TV" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource TextColor}"/>
-                            <Label Text="Entertainment" FontSize="12" TextColor="{StaticResource MutedColor}"/>
                             <Label x:Name="TvStatus" Text="Not checked" FontSize="12" TextColor="{StaticResource MutedColor}"/>
                         </VerticalStackLayout>
                     </Grid>
                     <Button Text="Open remote   ›" Clicked="OpenTvRemote_Clicked" BackgroundColor="#302D42" TextColor="{StaticResource TvTint}" FontAttributes="Bold"/>
                 </VerticalStackLayout>
             </Border>
-            <Label Text="Local network · On-demand connections" FontSize="11" TextColor="{StaticResource MutedColor}" HorizontalTextAlignment="Center"/>
+            <Border BackgroundColor="{StaticResource SurfaceColor}" Stroke="{StaticResource BorderColor}" StrokeShape="RoundRectangle 22" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Raspberry Pi" TextColor="{StaticResource AccentColor}" FontSize="20" FontAttributes="Bold"/>
+                    <Button Text="Status &amp; display   ›" BackgroundColor="#203B3E" TextColor="{StaticResource AccentColor}" Clicked="Hub_Clicked"/>
+                </VerticalStackLayout>
+            </Border>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

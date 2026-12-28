@@ -8,7 +8,16 @@ namespace CMCore.Mobile.Services;
 
 public static class DeviceDiscoveryService
 {
-    private const string Subnet = "10.0.13";
+    private static string Subnet
+    {
+        get
+        {
+            var value = CMCore.Mobile.Models.DeviceSettings.BroadcastAddress;
+            if (!IPAddress.TryParse(value, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork ||
+                ip.GetAddressBytes()[3] != 255) throw new InvalidOperationException("Configure a /24 broadcast address.");
+            return ip.ToString()[..ip.ToString().LastIndexOf('.')];
+        }
+    }
     private const int BatchSize = 32;
     private const int ProbeTimeoutMs = 650;
     private const int CacheLifetimeMs = 8000;
@@ -32,9 +41,7 @@ public static class DeviceDiscoveryService
         byte[] bytes = ip.GetAddressBytes();
 
         return bytes.Length == 4 &&
-            bytes[0] == 10 &&
-            bytes[1] == 0 &&
-            bytes[2] == 13 &&
+            ip.ToString().StartsWith(Subnet + ".", StringComparison.Ordinal) &&
             bytes[3] > 0 &&
             bytes[3] < 255;
     }

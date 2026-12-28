@@ -8,26 +8,31 @@ public static class SshIdentityService
 {
     private const string KeyName = "cm_core_ssh_private_key";
 
+    private const string PiConsoleKey = "cm_core_pi_console_private_key";
+
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     public static async Task<bool> HasIdentityAsync() { return !string.IsNullOrWhiteSpace(await SecureStorage.Default.GetAsync(KeyName)); }
 
-    internal static async Task<string> GetPrivateKeyAsync()
+    internal static async Task<string> GetPrivateKeyAsync(bool piConsole = false)
     {
-        string? pem = await SecureStorage.Default.GetAsync(KeyName);
+        string? pem = await SecureStorage.Default.GetAsync(piConsole ? PiConsoleKey : KeyName);
 
-        if (string.IsNullOrWhiteSpace(pem)) throw new InvalidOperationException("Set up your SSH key first.");
+        if (string.IsNullOrWhiteSpace(pem)) throw new InvalidOperationException(piConsole ? "Copy and authorize the Pi console key in Connection settings." : "Set up your SSH key first.");
 
         return pem;
     }
 
-    public static async Task<string> GetPublicKeyAsync()
+    public static Task<string> GetPublicKeyAsync() => PublicKeyAsync(KeyName, "cm-core-mobile");
+    internal static Task<string> GetPiConsolePublicKeyAsync() => PublicKeyAsync(PiConsoleKey, "cm-pi-console");
+
+    private static async Task<string> PublicKeyAsync(string keyName, string comment)
     {
         await Gate.WaitAsync();
 
         try
         {
-            string? pem = await SecureStorage.Default.GetAsync(KeyName);
+            string? pem = await SecureStorage.Default.GetAsync(keyName);
 
             using var rsa = RSA.Create();
 
@@ -37,7 +42,7 @@ public static class SshIdentityService
 
                 pem = rsa.ExportRSAPrivateKeyPem();
 
-                await SecureStorage.Default.SetAsync(KeyName, pem);
+                await SecureStorage.Default.SetAsync(keyName, pem);
             }
             else { rsa.ImportFromPem(pem); }
 
@@ -49,7 +54,7 @@ public static class SshIdentityService
             WriteInteger(stream, parameters.Exponent!);
             WriteInteger(stream, parameters.Modulus!);
 
-            return $"ssh-rsa {Convert.ToBase64String(stream.ToArray())} cm-core-mobile";
+            return $"ssh-rsa {Convert.ToBase64String(stream.ToArray())} {comment}";
         }
         finally { Gate.Release(); }
     }

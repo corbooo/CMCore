@@ -2,6 +2,20 @@
 
 A native Android companion to [CM Core for Windows](https://github.com/corbooo/cm-core), built for managing a workstation setup from a phone. CM Core communicates directly with devices on the local network; there is no cloud backend, user account service, or continuous background scanning.
 
+## Daily workflow
+
+Use **Start all** once, then Mirror Desktop from Windows. Use **Sleep All** after saving work on Ubuntu. The Pi stays on. Avoid sending a second TV toggle from the touchscreen during a transition.
+
+Open **Raspberry Pi → Hub status & display**. Follow [Pi key setup](https://github.com/corbooo/cm-core-hub/blob/main/deploy/pi-clients.md) using the phone's existing public key. Enter the reserved Pi IPv4, username and verified ED25519 SHA256 fingerprint. Only verified connection settings are saved. The app reads status on opening the page and on demand. Display sleep leaves the Pi running.
+
+To change the dashboard, edit MainPage.xaml and its code-behind. HubPage owns Pi controls, SshService verifies the host, and App.xaml holds the shared palette. Keep Pi commands separate from the group actions. Test home Wi-Fi, an incorrect pin, an offline Pi and screen wake before releasing. Keep your original signing identity.
+
+## Pi command access
+
+Under Hub → Connection settings, tap **Copy Pi console public key**. Authenticate, transfer the public line to your trusted computer and compare its fingerprint with the phone. Install it once in the Pi login's authorized_keys with the prefix `restrict ` and no forced command. Keep the existing display key unchanged. The console key allows arbitrary commands with that login's permissions. Revoke it by removing only the matching cm-pi-console entry.
+
+Tap **SSH Console** and try `whoami` and `hostname`. Commands run independently at the saved Pi address with the saved host fingerprint. Use `cd path && ls` in one submission. The 30-second timeout and lack of interactive input make editors and password prompts unsuitable. Use the Windows terminal for those. Each phone has its own key.
+
 ## Features
 
 | Device | Controls |
@@ -9,9 +23,10 @@ A native Android companion to [CM Core for Windows](https://github.com/corbooo/c
 | Windows workstation | Wake-on-LAN, sleep, connection status, CPU/RAM/GPU/storage monitoring, authenticated SSH command console |
 | OpenBench (Ubuntu) | Wake-on-LAN, shutdown, restart, media playback, hardware monitoring, authenticated SSH command console |
 | Samsung TV | Wake, power toggle, volume adjustment, mute, navigation, input/source controls, channel controls and numeric keypad |
-| Dashboard | Startup All, Shutdown All, device status, connection diagnostics and TV pairing recovery |
+| Raspberry Pi | Status, display controls and SSH console |
+| Home | Start all, Sleep All, device status, connection diagnostics and TV pairing recovery |
 
-Shutdown All sleeps Windows, shuts down OpenBench and sends a power toggle to a reachable TV. Power requests are not guarantees of the device's final state. Refresh afterward to confirm and avoid repeating the TV toggle during a power transition.
+Sleep All sleeps Windows, shuts down OpenBench and sends a power toggle to a reachable TV. Power requests are not guarantees of the device's final state. Refresh afterward to confirm and avoid repeating the TV toggle during a power transition.
 
 Volume up/down changes the requested volume by one step. Applying a higher slider value over 5 requires confirmation.
 
@@ -222,7 +237,7 @@ If installation reports a signature mismatch, stop and check the signing identit
 
 ## Status
 
-Version 1.0.0 is the initial stable personal release. Future changes are driven by actual day-to-day needs rather than feature count.
+Version 1.2.0 adds the authenticated Pi command console.
 
 ## References
 

@@ -63,6 +63,7 @@ public partial class MainPage : ContentPage
 
     private async void Settings_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync( new Views.SettingsPage(_tvService)); }
 
+    private async void Hub_Clicked(object? sender, EventArgs e) => await Navigation.PushAsync(new Views.HubPage());
     private async void Windows_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.WindowsPage()); }
     private async void OpenBench_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.OpenBenchPage()); }
     private async void OpenTvRemote_Clicked(object? sender, EventArgs e) { await Navigation.PushAsync(new Views.TvRemotePage(_tvService)); }
@@ -81,7 +82,7 @@ public partial class MainPage : ContentPage
 
                 if (!startup)
                 {
-                    bool confirmed = await DisplayAlertAsync("Shutdown All", "Sleep Windows, shut down OpenBench and toggle the TV if reachable? If the TV just turned off, wait before repeating.", "Shutdown All", "Cancel");
+                    bool confirmed = await DisplayAlertAsync("Sleep All", "Sleep Windows, shut down OpenBench and toggle the reachable TV?", "Sleep All", "Cancel");
 
                     if (!confirmed) return "Cancelled.";
                 }
@@ -91,10 +92,10 @@ public partial class MainPage : ContentPage
                     RequestPowerAsync( OpenBenchStatus, startup ? _openBenchService.WakeAsync : _openBenchService.ShutdownAsync, startup ? "Wake requested" : "Shutdown requested"),
                     startup
                         ? RequestPowerAsync(TvStatus, _tvService.WakeAsync, "Wake requested")
-                        : RequestPowerAsync(TvStatus, async () => await _tvService.PowerOffAsync() ? "Power toggle sent" : "Unavailable — not sent")
+                        : RequestPowerAsync(TvStatus, async () => await _tvService.PowerOffAsync() ? "Power toggle sent" : "Toggle skipped")
                 );
 
-                return "Power operations finished. Refresh to verify.";
+                return "Refresh to verify.";
             });
     }
     private Task RequestPowerAsync(Label status, Func<Task> action, string requestedStatus)

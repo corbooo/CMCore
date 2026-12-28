@@ -14,6 +14,7 @@ public partial class CommandConsolePage : ContentPage
     private readonly string _deviceName;
     private readonly string _username;
     private readonly bool _isWindows;
+    private readonly string? _piAddress;
     private CancellationTokenSource? _commandCancellation;
     private readonly List<string> _history = new();
 
@@ -27,11 +28,17 @@ public partial class CommandConsolePage : ContentPage
     private const int MaxHistory = 50;
 
     public CommandConsolePage(bool isWindows = false)
+        : this(isWindows ? DeviceSettings.WindowsUser : DeviceSettings.OpenBenchUser,
+               isWindows ? DeviceSettings.WindowsFingerprint : DeviceSettings.OpenBenchFingerprint,
+               null, isWindows) { }
+
+    internal CommandConsolePage(string username, string fingerprint, string? piAddress, bool isWindows = false)
     {
         _isWindows = isWindows;
-        _deviceName = isWindows ? "Windows" : "OpenBench";
-        _username = isWindows ? DeviceSettings.WindowsUser : DeviceSettings.OpenBenchUser;
-        _sshService = new SshService(_username, isWindows ? DeviceSettings.WindowsFingerprint : DeviceSettings.OpenBenchFingerprint);
+        _piAddress = piAddress;
+        _deviceName = piAddress != null ? "Raspberry Pi" : isWindows ? "Windows" : "OpenBench";
+        _username = username;
+        _sshService = new SshService(username, fingerprint);
 
         InitializeComponent();
 
@@ -89,12 +96,12 @@ public partial class CommandConsolePage : ContentPage
 
         SetBusy(true);
 
-        string prompt = _isWindows ? $"{_username}@windows>" : $"{_username}@openbench:~$";
+        string prompt = _isWindows ? $"{_username}@windows>" : _piAddress != null ? $"{_username}@cm-pi:~$" : $"{_username}@cm-ob:~$";
         AppendOutput($"{prompt} {command}\n");
 
         try
         {
-            var result = await _sshService.ExecuteCommandAsync(command, TimeSpan.FromSeconds(30), cancellation.Token);
+            var result = _piAddress != null ? await _sshService.ExecutePiConsoleAsync(_piAddress, command, cancellation.Token) : await _sshService.ExecuteCommandAsync(command, TimeSpan.FromSeconds(30), cancellation.Token);
 
             // A command can complete just as the console is locked or cancelled.
             // Never repopulate the cleared console with a late result.
