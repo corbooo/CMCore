@@ -1,5 +1,4 @@
 using CMCore.Hub.Infrastructure.Preferences;
-using System.Net.Sockets;
 using CMCore.Hub.Devices.Common;
 using CMCore.Hub.Infrastructure.Networking;
 
@@ -8,7 +7,7 @@ namespace CMCore.Hub.Devices.SamsungTv;
 public sealed record SamsungTvSnapshot(DeviceAvailability Availability, int? Volume = null, bool Paired = false);
 public sealed record TvVolumeChange(int Current, int Requested, bool NeedsConfirmation);
 
-public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient remote, TvVolumeClient volume, WakeOnLanService wakeOnLan, ILogger<SamsungTvService> logger, RefreshPreferences preferences) : BackgroundService
+public sealed class SamsungTvService(SamsungTvOptions options, TvHostResolver resolver, TvRemoteClient remote, TvVolumeClient volume, WakeOnLanService wakeOnLan, ILogger<SamsungTvService> logger, RefreshPreferences preferences) : BackgroundService
 {
     private volatile SamsungTvSnapshot snapshot = new(DeviceAvailability.Checking);
     public SamsungTvSnapshot Snapshot => snapshot;
@@ -30,6 +29,7 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
         }
         finally
         {
+            resolver.AllowScan();
             Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 30000);
             CompleteOperation();
         }
@@ -40,7 +40,7 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
         await operation.WaitAsync();
         try
         {
-            await remote.PairAsync();
+            await remote.PairAsync(await RequireHostAsync());
             snapshot = snapshot with { Paired = remote.HasToken };
         }
         finally { CompleteOperation(); }
@@ -53,12 +53,12 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
         await operation.WaitAsync();
         try
         {
-            if (!options.IsConfigured || !remote.HasToken || Environment.TickCount64 < nextGroupToggle ||
-                !await IsReachableAsync(CancellationToken.None)) return false;
+            if (!options.IsConfigured || !remote.HasToken || Environment.TickCount64 < nextGroupToggle) return false;
+            var host = await resolver.ResolveAsync();
+            if (host is null) return false;
 
-            // A toggle is not idempotent. Never retry an ambiguous send.
             nextGroupToggle = Environment.TickCount64 + 30000;
-            await remote.SendKeyAsync("KEY_POWER");
+            await remote.SendKeyAsync(host, "KEY_POWER");
             return true;
         }
         finally
@@ -71,11 +71,10 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
     public async Task SendKeyAsync(string key)
     {
         await operation.WaitAsync();
-        try { await remote.SendKeyAsync(key); }
+        try { await remote.SendKeyAsync(await RequireHostAsync(), key); }
         finally
         {
-            if (key == "KEY_POWER")
-                Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 30000);
+            if (key == "KEY_POWER") Interlocked.Exchange(ref fastRefreshUntil, Environment.TickCount64 + 30000);
             CompleteOperation();
         }
     }
@@ -85,12 +84,13 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
         await operation.WaitAsync();
         try
         {
-            var current = await volume.GetAsync();
+            var host = await RequireHostAsync();
+            var current = await volume.GetAsync(host);
             var desired = Math.Clamp(relative ? current + value : value, 0, 100);
             if (!relative && !confirmed &&desired > options.SafeVolumeLimit && desired > current) { return new(current, desired, true); }
 
-            if (desired != current) await volume.SetAsync(desired);
-            var actual = await volume.GetAsync();
+            if (desired != current) await volume.SetAsync(host, desired);
+            var actual = await volume.GetAsync(host);
             snapshot = snapshot with { Volume = actual };
             return new(actual, desired, false);
         }
@@ -119,14 +119,14 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
                 await operation.WaitAsync(stoppingToken);
                 try
                 {
-                    var reachable = await IsReachableAsync(stoppingToken);
+                    var host = await resolver.ResolveAsync(stoppingToken);
                     int? currentVolume = null;
-                    if (reachable)
+                    if (host is not null)
                     {
-                        try { currentVolume = await volume.GetAsync(stoppingToken); }
+                        try { currentVolume = await volume.GetAsync(host, stoppingToken); }
                         catch (InvalidOperationException ex) { logger.LogDebug("{Message}", ex.Message); }
                     }
-                    snapshot = new(reachable ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable, currentVolume, remote.HasToken);
+                    snapshot = new(host is not null ? DeviceAvailability.Reachable : DeviceAvailability.Unreachable, currentVolume, remote.HasToken);
                 }
                 finally { operation.Release(); }
 
@@ -139,13 +139,5 @@ public sealed class SamsungTvService(SamsungTvOptions options, TvRemoteClient re
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
     }
 
-    private async Task<bool> IsReachableAsync(CancellationToken stoppingToken)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(2));
-        using var client = new TcpClient();
-        try { await client.ConnectAsync(options.Host, 8002, timeout.Token); return true; }
-        catch (SocketException) { return false; }
-        catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested) { return false; }
-    }
+    private async Task<string> RequireHostAsync() => await resolver.ResolveAsync() ?? throw new InvalidOperationException("TV unavailable or certificate not verified.");
 }

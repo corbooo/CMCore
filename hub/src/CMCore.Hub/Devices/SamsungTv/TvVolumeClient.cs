@@ -8,20 +8,20 @@ public sealed class TvVolumeClient(SamsungTvOptions options)
     private const string Service = "urn:schemas-upnp-org:service:RenderingControl:1";
     private static readonly HttpClient client = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(5) };
 
-    public async Task<int> GetAsync(CancellationToken cancellationToken = default)
+    public async Task<int> GetAsync(string host, CancellationToken cancellationToken = default)
     {
-        var response = await RequestAsync("GetVolume", "", cancellationToken);
+        var response = await RequestAsync(host, "GetVolume", "", cancellationToken);
         var value = response.Descendants().FirstOrDefault(e => e.Name.LocalName == "CurrentVolume")?.Value;
         return int.TryParse(value, out var volume) && volume is >= 0 and <= 100 ? volume : throw new InvalidOperationException("Invalid TV volume response.");
     }
 
-    public async Task SetAsync(int volume)
+    public async Task SetAsync(string host, int volume)
     {
         if (volume is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(volume));
-        await RequestAsync("SetVolume", $"<DesiredVolume>{volume}</DesiredVolume>", CancellationToken.None);
+        await RequestAsync(host, "SetVolume", $"<DesiredVolume>{volume}</DesiredVolume>", CancellationToken.None);
     }
 
-    private async Task<XDocument> RequestAsync(string action, string arguments, CancellationToken cancellationToken)
+    private async Task<XDocument> RequestAsync(string host, string action, string arguments, CancellationToken cancellationToken)
     {
         if (!options.IsConfigured) throw new InvalidOperationException("Configure the TV host first.");
         var body = $"""
@@ -35,7 +35,7 @@ public sealed class TvVolumeClient(SamsungTvOptions options)
             </s:Envelope>
             """;
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, new UriBuilder("http", options.Host, 9197, "/upnp/control/RenderingControl1").Uri);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new UriBuilder("http", host, 9197, "/upnp/control/RenderingControl1").Uri);
         request.Headers.TryAddWithoutValidation("SOAPACTION", $"\"{Service}#{action}\"");
         request.Content = new StringContent(body, Encoding.UTF8, "text/xml");
         try

@@ -20,15 +20,15 @@ public sealed class TvRemoteClient(SamsungTvOptions options)
 
     public bool HasToken => File.Exists(tokenPath);
 
-    public Task PairAsync() => ExecuteAsync(null);
+    public Task PairAsync(string host) => ExecuteAsync(host, null);
 
-    public Task SendKeyAsync(string key)
+    public Task SendKeyAsync(string host, string key)
     {
         if (!AllowedKeys.Contains(key)) throw new ArgumentOutOfRangeException(nameof(key));
-        return ExecuteAsync(key);
+        return ExecuteAsync(host, key);
     }
 
-    private async Task ExecuteAsync(string? key)
+    private async Task ExecuteAsync(string host, string? key)
     {
         if (!options.IsConfigured) throw new InvalidOperationException("Configure the TV host first.");
         if (options.CertificateSha256.Length != 64 || !options.CertificateSha256.All(Uri.IsHexDigit)) throw new InvalidOperationException("TV certificate fingerprint is missing or invalid.");
@@ -39,7 +39,7 @@ public sealed class TvRemoteClient(SamsungTvOptions options)
         var query = $"name={Uri.EscapeDataString(clientName)}";
         if (!string.IsNullOrWhiteSpace(token)) query += $"&token={Uri.EscapeDataString(token)}";
 
-        var uri = new UriBuilder("wss", options.Host, 8002, "/api/v2/channels/samsung.remote.control") { Query = query }.Uri;
+        var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control") { Query = query }.Uri;
         using var socket = new ClientWebSocket();
         socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) =>
             certificate is not null && string.Equals(Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData())),

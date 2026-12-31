@@ -26,6 +26,7 @@ builder.Services.AddSingleton<SshCommandService>();
 builder.Services.AddSingleton<WakeOnLanService>();
 builder.Services.AddSingleton<WindowsPowerService>();
 builder.Services.AddSingleton<SamsungTvOptions>();
+builder.Services.AddSingleton<TvHostResolver>();
 builder.Services.AddSingleton<TvRemoteClient>();
 builder.Services.AddSingleton<TvVolumeClient>();
 builder.Services.AddSingleton<SamsungTvService>();
